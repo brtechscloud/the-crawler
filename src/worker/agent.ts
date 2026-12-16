@@ -12,6 +12,10 @@ function checkId(id: string) {
   if (typeof id !== 'string' || !id || id.length > 128) throw new Error('invalidInput')
 }
 
+function summary({ id, name, enabled, intervalMinutes }: Job) {
+  return { id, name, enabled, intervalMinutes }
+}
+
 export class CrawlerAgent extends Agent<Env, State> implements Commands {
   override initialState = { revision: 0 }
   private readonly store = new CrawlerStore(this.sql.bind(this))
@@ -138,14 +142,45 @@ export class CrawlerAgent extends Agent<Env, State> implements Commands {
   async saveJob(input: JobInput, id?: string): Promise<void> {
     // An explicitly undefined argument becomes null in a WebSocket JSON array.
     const current = id == null ? undefined : this.existing(id)
-    const job: Job = {
+    const job = this.jobFrom(input, current?.job)
+    await this.persist(job, current?.scheduleId ?? null)
+  }
+
+  private jobFrom(input: JobInput, current?: Job): Job {
+    return {
       ...validateJob(input, this.searchEnabled),
-      id: current?.job.id ?? crypto.randomUUID(),
-      createdAt: current?.job.createdAt ?? Date.now(),
+      id: current?.id ?? crypto.randomUUID(),
+      createdAt: current?.createdAt ?? Date.now(),
       archived: false,
       nextRun: null,
     }
-    await this.persist(job, current?.scheduleId ?? null)
+  }
+
+  // Worker RPC only. Never hand a workspace snapshot to an MCP client.
+  async listJobSummaries() {
+    return this.store
+      .jobs()
+      .filter(({ job }) => !job.archived)
+      .map(({ job }) => summary(job))
+  }
+
+  async createPausedJob(input: JobInput) {
+    const job = this.jobFrom({ ...input, enabled: false })
+    const name = job.name.normalize().toLowerCase()
+    // Keep lookup and insert synchronous in the same Durable Object turn.
+    // Retrying a tool call must never overwrite a job or reset its schedule.
+    const match = this.store
+      .jobs()
+      .find(({ job: saved }) => !saved.archived && saved.name.normalize().toLowerCase() === name)
+    if (match) {
+      const saved = match.job
+      const proposed = this.jobFrom({ ...input, enabled: saved.enabled }, saved)
+      if (JSON.stringify(proposed) !== JSON.stringify(saved)) throw new Error('jobNameConflict')
+      return { ...summary(saved), created: false }
+    }
+    this.store.putJob(job, null)
+    this.changed()
+    return { ...summary(job), created: true }
   }
 
   @callable()
