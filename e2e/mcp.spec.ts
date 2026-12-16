@@ -1,5 +1,7 @@
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import { expect, test } from '@playwright/test'
+import { z } from 'zod'
+import { proposalSchema } from '../src/shared/job-proposal'
 
 test('a scoped MCP key can create a paused job exactly once, then be revoked', async ({
   page,
@@ -27,14 +29,43 @@ test('a scoped MCP key can create a paused job exactly once, then be revoked', a
     expect(tools.tools.map((tool) => tool.name).sort()).toEqual([
       'create_job',
       'list_jobs',
+      'list_skills',
+      'prepare_job',
       'preview_job',
     ])
-    const args = { name: 'Biciclete', topic: 'biciclete de oraș', language: 'ro', intervalMinutes: 360 }
+    const skills = await client.callTool({ name: 'list_skills', arguments: {} })
+    expect(skills.structuredContent).toMatchObject({ searchEnabled: true })
+    const listJobs = async () =>
+      (await client.callTool({ name: 'list_jobs', arguments: {} })).structuredContent
+    const before = await listJobs()
+    const prepared = await client.callTool({
+      name: 'prepare_job',
+      arguments: {
+        prompt:
+          'Biciclete în București pe OLX și Publi24, maximum 1.500 lei, la fiecare 6 ore. Arată cele mai recente 5 anunțuri.',
+        language: 'ro',
+      },
+    })
+    expect(prepared.structuredContent).toMatchObject({
+      ready: true,
+      proposal: {
+        urls: expect.arrayContaining([
+          expect.stringMatching(/^https:\/\/www\.olx\.ro\//),
+          expect.stringMatching(/^https:\/\/www\.publi24\.ro\/anunturi\/.+\/biciclete\/bucuresti\/$/),
+        ]),
+        currency: 'RON',
+        intervalMinutes: 360,
+        newestFirst: true,
+        resultLimit: 5,
+      },
+    })
+    const { proposal: args } = z.object({ proposal: proposalSchema }).parse(prepared.structuredContent)
     const call = (name: string) => client.callTool({ name, arguments: args })
     expect((await call('preview_job')).structuredContent).toMatchObject({
       ready: true,
-      job: { enabled: false },
+      job: { enabled: false, filters: [{ key: 'price', op: 'lte', value: '1500' }] },
     })
+    expect(await listJobs()).toEqual(before)
     const summary = { id: expect.any(String), name: args.name, intervalMinutes: 360 }
     expect((await call('create_job')).structuredContent).toEqual({
       ...summary,
@@ -51,8 +82,7 @@ test('a scoped MCP key can create a paused job exactly once, then be revoked', a
       created: false,
       enabled: true,
     })
-    const list = await client.callTool({ name: 'list_jobs', arguments: {} })
-    expect(list.structuredContent).toEqual({
+    expect(await listJobs()).toEqual({
       jobs: expect.arrayContaining([{ ...summary, enabled: true }]),
     })
     await page.getByRole('button', { name: 'Settings' }).click()
