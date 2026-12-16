@@ -13,6 +13,8 @@ This is a small, single-owner portfolio project. Keep the public demo useful wit
 
 Archive pauses a schedule and preserves history. Restore stays paused. Deduplicate per job by canonical URL. A changed value updates the listing and leaves each historical observation intact. Validate URLs before navigation and treat page content and model output as untrusted. Keep the three-page limit and web search opt-in.
 
+Keep page context separate from the numbered links supplied to Workers AI. Resolve URLs from observed links on the server. Close the browser before inference. A failed or partial live run must remain distinguishable from a successful empty result. Never write fixtures into live history.
+
 ## Working style
 
 Prefer a small function or a focused component to a new service layer. Reuse shared validation and formatting across modes. Keep English and Romanian UI keys paired. Follow the spacing, typography and color roles in `brand/tokens.md`. Run `npm run check` and the affected browser flow before publishing. Cover failure boundaries with focused tests and avoid duplicating assertions across layers.
@@ -21,4 +23,4 @@ Prefer a small function or a focused component to a new service layer. Reuse sha
 
 The public root is a browser-only demo. All live requests, including the agent upgrade, go through the Worker under `/live`. The user chose GitHub OAuth after Zero Trust enrollment requested billing authorization. Use the immutable GitHub owner ID. Keep OAuth codes, tokens and session cookies out of source, logs and returned data. Development isolation is restricted to the loopback Vite server.
 
-Production deploys through GitHub Actions on `main`. Keep the Cloudflare Vite plugin on v1 with Wrangler 4 until the build and deploy toolchains migrate together. Never supply secrets to pull requests. Preserve the SQLite class name and migrations on upgrades.
+Production deploys through GitHub Actions on `main` using Vite's generated Worker configuration in `dist/the_crawler/wrangler.json`. Keep the Cloudflare Vite plugin on v1 with Wrangler 4 until the build and deploy toolchains migrate together. Never supply secrets to pull requests. Preserve the SQLite class name and migrations on upgrades.
