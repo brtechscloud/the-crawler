@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="name">
+  <title id="name">The Crawler</title>
+  <path d="M52.28 16.13A27 27 0 1 0 49.53 51.09A6.5 6.5 0 0 0 40.34 41.9A14 14 0 1 1 40.34 22.1" fill="none" stroke="#122F30" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="56.5" cy="32" r="5.5" fill="#122F30"/>
+</svg>
