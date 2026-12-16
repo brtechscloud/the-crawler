@@ -1,7 +1,17 @@
 import type { Agent } from 'agents'
+import { isMarketplaceSearch } from '../shared/marketplaces'
 import { classify } from '../shared/model'
 import type { McpClient, McpKeys } from '../shared/mcp'
-import type { Candidate, CrawlResult, Job, Listing, Run, RunDetails, RunItem } from '../shared/types'
+import type {
+  Candidate,
+  CrawlResult,
+  Job,
+  Listing,
+  Run,
+  RunDetails,
+  RunItem,
+  SourceSummary,
+} from '../shared/types'
 
 type JobRow = { config: string; scheduleId: string | null }
 type ItemRow = { url: string; attributes: string }
@@ -110,11 +120,20 @@ export class CrawlerStore {
       SELECT config, summary FROM crawler_runs
       LEFT JOIN crawler_run_sources ON id = runId WHERE id = ${id}`
     if (!run) throw new Error('runNotFound')
+    const { fields, urls = [] }: Job = JSON.parse(run.config)
+    const sources: SourceSummary[] = run.summary ? JSON.parse(run.summary) : []
     const items = this.sql<ItemRow & Pick<RunItem, 'kind'>>`
       SELECT url, attributes, kind FROM crawler_run_items WHERE runId = ${id} ORDER BY rowid`
     return {
-      fields: JSON.parse(run.config).fields,
-      sources: run.summary ? JSON.parse(run.summary) : [],
+      fields,
+      sources: sources.map(({ origin, count, error }) => {
+        // The summary records only the origin. Never guess which same-site page ran.
+        const matches = urls.filter((url) => URL.parse(url)?.origin === origin)
+        const source = { origin, count, error }
+        return matches.length === 1 && isMarketplaceSearch(matches[0])
+          ? { ...source, url: matches[0] }
+          : source
+      }),
       items: items.map((row) => ({ ...candidate(row), kind: row.kind })),
     }
   }

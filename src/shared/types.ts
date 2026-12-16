@@ -72,7 +72,7 @@ export interface RunItem extends Candidate {
 export interface RunDetails {
   fields: Field[]
   items: RunItem[]
-  sources?: SourceSummary[]
+  sources?: (SourceSummary & { url?: string })[]
 }
 export interface Snapshot {
   mcpKeys?: McpKeys

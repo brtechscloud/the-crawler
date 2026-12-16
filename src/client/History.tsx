@@ -47,9 +47,11 @@ function SavedItems({ id, commands, live }: { id: string; commands: Commands; li
     <>
       {!!details.sources?.length && (
         <dl className="run-sources" aria-label={t('sources')}>
-          {details.sources.map(({ origin, count, error }, index) => (
+          {details.sources.map(({ origin, count, error, url }, index) => (
             <div key={index}>
-              <dt>{origin}</dt>
+              <dt>
+                <SourceLink url={live ? url : undefined}>{origin}</SourceLink>
+              </dt>
               {(!error || count > 0) && <dd>{t('runs.beforeFilters', { count })}</dd>}
               {error && (
                 <dd className="run-error">

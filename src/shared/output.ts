@@ -10,11 +10,20 @@ export function formatValue(field: Field, value: Value, lang: Locale): string {
   if (field.type === 'boolean' && typeof value === 'boolean') {
     return booleanLabels[lang][value ? 1 : 0]
   }
-  if (field.type === 'date' && typeof value === 'string') {
+  const published =
+    field.key === 'published_at' && typeof value === 'string' && /^\d{4}-\d\d-\d\d(?:T|$)/.test(value)
+  if ((field.type === 'date' || published) && typeof value === 'string') {
     const date = new Date(value)
     if (Number.isNaN(date.getTime())) return value
     const dateStyle = field.format === 'short' || field.format === 'long' ? field.format : 'medium'
-    // The extracted value is a calendar date, independent of the viewer's time zone.
+    // Relative listing times come from Romanian pages. Keep date-only
+    // observations independent of the viewer's time zone.
+    if (published && value.includes('T'))
+      return new Intl.DateTimeFormat(locale, {
+        dateStyle,
+        timeStyle: 'short',
+        timeZone: 'Europe/Bucharest',
+      }).format(date)
     return new Intl.DateTimeFormat(locale, { dateStyle, timeZone: 'UTC' }).format(date)
   }
   if (typeof value === 'number') {
