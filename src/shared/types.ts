@@ -29,6 +29,9 @@ export interface JobInput {
   template: string
   templateType: 'markdown' | 'text'
   intervalMinutes: number
+  scheduleRuns?: number
+  resultLimit?: number
+  newestFirst?: boolean
   enabled: boolean
 }
 export interface Job extends JobInput {
@@ -36,6 +39,8 @@ export interface Job extends JobInput {
   archived: boolean
   createdAt: number
   nextRun: number | null
+  scheduleRemaining?: number
+  demoSample?: boolean
 }
 export interface Candidate {
   url: string
@@ -67,6 +72,7 @@ export interface RunItem extends Candidate {
 export interface RunDetails {
   fields: Field[]
   items: RunItem[]
+  sources?: SourceSummary[]
 }
 export interface Snapshot {
   mcpKeys?: McpKeys
@@ -80,6 +86,7 @@ export interface PromptPreview {
   job: JobInput
   ready: boolean
   source: 'rules' | 'device' | 'cloud'
+  warnings?: string[]
 }
 export interface Commands {
   previewPrompt(text: string, language: Locale): Promise<PromptPreview>
@@ -91,7 +98,13 @@ export interface Commands {
   runNow(id: string): Promise<string>
   runDetails(id: string): Promise<RunDetails>
 }
+export interface SourceSummary {
+  origin: string
+  count: number
+  error: string | null
+}
 export interface CrawlResult {
+  sources?: SourceSummary[]
   items: Candidate[]
   pages: number
   error: string | null

@@ -31,6 +31,9 @@ const jobSchema = z.object({
   template: z.string().max(4000),
   templateType: z.enum(['markdown', 'text']),
   intervalMinutes: z.number().int().min(1).max(43200),
+  scheduleRuns: z.int().min(1).max(365).optional(),
+  resultLimit: z.int().min(1).max(45).optional(),
+  newestFirst: z.boolean().optional(),
   enabled: z.boolean(),
 })
 
@@ -113,6 +116,8 @@ const errors: Record<string, string> = {
   filters: 'INVALID_FILTER',
   template: 'INVALID_TEMPLATE',
   intervalMinutes: 'INVALID_INTERVAL',
+  scheduleRuns: 'INVALID_INTERVAL',
+  resultLimit: 'INVALID_FILTER',
 }
 const currencies = new Set(Intl.supportedValuesOf('currency'))
 const isoDate = z.iso.date()
@@ -121,6 +126,19 @@ export function validateJob(input: JobInput, searchEnabled: boolean): JobInput {
   const result = jobSchema.safeParse(input)
   if (!result.success) throw new Error(errors[String(result.error.issues[0]?.path[0])] ?? 'INVALID_JOB')
   const job = result.data
+  if (job.newestFirst && !job.fields.some((f) => f.key === 'published_at')) {
+    if (job.fields.length === 16) throw new Error('INVALID_FIELD')
+    job.fields.push({
+      key: 'published_at',
+      type: 'text',
+      label: job.language === 'ro' ? 'Data publicării' : 'Published',
+      hint: '',
+      options: [],
+      format: '',
+      visible: true,
+      required: false,
+    })
+  }
   if (!job.topic && (!job.urls.length || job.urls.some((url) => url.includes('{query}'))))
     throw new Error('INVALID_JOB')
   for (const url of job.urls) {
@@ -186,7 +204,7 @@ function validFilter({ op, value }: Filter, field: Field): boolean {
 }
 
 // For unspecified currency, preserve the displayed price and compare only unambiguous amounts.
-function amount(raw: string): number {
+export function amount(raw: string): number {
   const value = raw.replace(/^[\p{Sc}\p{L}\s]+|[\p{Sc}\p{L}\s]+$/gu, '')
   if (/^-?\d{1,3}(?:[. ]\d{3})+(?:,\d{1,2})?$/.test(value)) return decimal(value.replace(/[. ]/g, ''))
   if (/^-?\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(value)) return decimal(value.replace(/,/g, ''))
@@ -265,7 +283,14 @@ export function filterCandidates(job: JobInput, items: Candidate[]): Candidate[]
     if (job.fields.some((field) => field.required && values[field.key] == null)) continue
     if (matches(values, job.filters, job.fields)) results.set(url, { url, values })
   }
-  return [...results.values()]
+  const rows = [...results.values()]
+  if (job.newestFirst) rows.sort((a, b) => publishedTime(b) - publishedTime(a))
+  return job.resultLimit ? rows.slice(0, job.resultLimit) : rows
+}
+
+export function publishedTime(item: Candidate) {
+  const date = item.values.published_at
+  return typeof date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(date) ? Date.parse(date) || 0 : 0
 }
 
 export function classify(previous: Candidate | undefined, item: Candidate): RunItem['kind'] {

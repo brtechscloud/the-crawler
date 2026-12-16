@@ -4,7 +4,7 @@ import { TemplateMarkdown, safeLink } from './TemplateMarkdown'
 import { ArrowDown, ArrowUp, ChevronRight, Download, ExternalLink, X } from 'lucide-react'
 import { TextEntry } from './TextEntry'
 import { ListingField } from './SourceLink'
-import { matches } from '../shared/model'
+import { matches, publishedTime } from '../shared/model'
 import { exportData, formatValue, renderTemplate } from '../shared/output'
 import type { Candidate, Filter, Job, Listing, Locale, Snapshot } from '../shared/types'
 import { FilterEditor } from './FilterEditor'
@@ -87,7 +87,13 @@ function download(job: Job, rows: Listing[], type: 'csv' | 'json', lang: Locale)
 function Group({ job, rows, demo }: { job: Job; rows: Listing[]; demo: boolean }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language.startsWith('ro') ? 'ro' : 'en'
-  const [sort, setSort] = useState({ key: '', desc: true })
+  const [sort, setSort] = useState({
+    key:
+      job.newestFirst && job.fields.some((f) => f.key === 'published_at' && f.visible)
+        ? 'published_at'
+        : '',
+    desc: true,
+  })
   const [limit, setLimit] = useState(20)
   const [selected, setSelected] = useState<Listing>()
   const fields = job.fields.filter((field) => field.visible)
@@ -95,6 +101,10 @@ function Group({ job, rows, demo }: { job: Job; rows: Listing[]; demo: boolean }
   const collator = new Intl.Collator(lang, { numeric: true, sensitivity: 'base' })
   const timestamp = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' })
   const sorted = rows.toSorted((a, b) => {
+    if (sort.key === 'published_at') {
+      const diff = publishedTime(a) - publishedTime(b)
+      return sort.desc ? -diff : diff
+    }
     const left = sort.key ? a.values[sort.key] : a.firstSeen
     const right = sort.key ? b.values[sort.key] : b.firstSeen
     if (left == null || right == null) return Number(left == null) - Number(right == null)

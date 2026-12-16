@@ -2,6 +2,7 @@ import { mockCrawl, sampleJobs } from '../shared/fixtures'
 import { matchingJob } from '../shared/job-proposal'
 import { classify, filterCandidates, ready, validateJob } from '../shared/model'
 import { previewPrompt } from '../shared/prompt'
+import { afterScheduledRun, remainingRuns } from '../shared/schedule'
 import type { Commands, Job, JobInput, Run, RunDetails, Snapshot } from '../shared/types'
 import { browserModel } from './browser-model'
 
@@ -71,7 +72,7 @@ function finish(data: Data, job: Job, run: Run, finishedAt: number) {
 }
 
 function seed(now: number): Data {
-  const jobs = sampleJobs(now)
+  const jobs = sampleJobs(now).map((job) => ({ ...job, demoSample: true }))
   const data: Data = {
     view: { jobs, listings: [], runs: [], searchEnabled: true, mode: 'demo' },
     details: {},
@@ -94,6 +95,10 @@ function seed(now: number): Data {
   return data
 }
 
+function sameCatalogue(input: JobInput, sample: Job) {
+  return input.topic === sample.topic && input.urls.length === 1 && input.urls[0] === sample.urls[0]
+}
+
 function load(now: number): Data {
   try {
     const stored = localStorage.getItem(storageKey)
@@ -107,8 +112,14 @@ function load(now: number): Data {
       ) {
         return seed(now)
       }
+      // Old demo snapshots predate the sample flag. New jobs always precede the seeded ones.
+      const samples = sampleJobs(now)
+      const seeded = data.view.jobs.slice(-samples.length)
       for (const job of data.view.jobs) {
         validateJob(job, true)
+        const original = samples[seeded.indexOf(job)]
+        job.demoSample = job.demoSample !== false && !!original && sameCatalogue(job, original)
+        if (!job.demoSample) job.enabled = false
         // Simulated schedules do not accumulate a backlog while the page is closed.
         if (!job.enabled || job.archived) job.nextRun = null
         else if (!job.nextRun || job.nextRun < now) job.nextRun = now + job.intervalMinutes * minute
@@ -191,6 +202,7 @@ export function createDemo() {
 
   function queue(job: Job, trigger: Run['trigger'], now: number) {
     if (job.archived) throw new Error('jobArchived')
+    if (!job.demoSample) throw new Error('demoOnly')
     if (!ready(job, true)) throw new Error('jobNotReady')
     if (busy(job.id)) throw new Error('runActive')
     const run = makeRun(job, trigger, now)
@@ -217,8 +229,12 @@ export function createDemo() {
     }
     for (const job of data.view.jobs) {
       if (!job.enabled || job.archived || !job.nextRun || job.nextRun > now) continue
-      replaceJob({ ...job, nextRun: now + job.intervalMinutes * minute })
-      if (!busy(job.id)) queue(job, 'scheduled', now)
+      const next = { ...job, nextRun: now + job.intervalMinutes * minute }
+      if (busy(job.id)) replaceJob(next)
+      else {
+        queue(job, 'scheduled', now)
+        replaceJob(afterScheduledRun(next))
+      }
     }
     publish()
   }
@@ -227,9 +243,13 @@ export function createDemo() {
     const existing = id ? getJob(id) : undefined
     if (existing?.archived) throw new Error('jobArchived')
     const validated = validateJob(input, true)
+    const demoSample = !!existing?.demoSample && sameCatalogue(validated, existing)
+    if (!demoSample) validated.enabled = false
     const now = Date.now()
     const job: Job = {
       ...validated,
+      demoSample,
+      scheduleRemaining: remainingRuns(validated, existing),
       id: existing?.id ?? crypto.randomUUID(),
       createdAt: existing?.createdAt ?? now,
       archived: false,
@@ -262,11 +282,13 @@ export function createDemo() {
       const job = getJob(id)
       if (busy(id)) throw new Error('runActive')
       if (job.archived === archived) return
-      replaceJob({ ...job, archived, enabled: false, nextRun: null })
+      replaceJob({ ...job, archived, enabled: false, nextRun: null, scheduleRemaining: undefined })
       publish()
     },
     async setSchedule(id, enabled, intervalMinutes) {
-      save({ ...getJob(id), enabled, intervalMinutes }, id)
+      const job = getJob(id)
+      if (enabled && !job.demoSample) throw new Error('demoOnly')
+      save({ ...job, enabled, intervalMinutes }, id)
     },
     async runNow(id) {
       const runId = queue(getJob(id), 'manual', Date.now())

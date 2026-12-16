@@ -115,8 +115,24 @@
   overflow-wrap: anywhere;
 }
 .run-snapshot > p,
+.run-sources,
 .run-item {
   padding-block: 16px;
+}
+.run-sources {
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.run-sources > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+.run-sources dt {
+  font-weight: 560;
+}
+.run-sources dd:not(.run-error) {
+  color: var(--muted);
 }
 .run-item + .run-item {
   border-top: 1px solid var(--line);

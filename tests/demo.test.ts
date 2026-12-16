@@ -1,6 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { createDemo } from '../src/client/demo'
-import { newJob } from '../src/shared/model'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -35,32 +34,42 @@ it('previews a Romanian request offline and saves only on confirmation', async (
   await commands.createPausedJob(preview.job)
   await commands.createPausedJob(preview.job)
   expect(snapshot().jobs).toHaveLength(before.jobs.length + 1)
-  expect(snapshot().jobs[0].nextRun).toBeNull()
+  const saved = snapshot().jobs[0]
+  expect(saved.nextRun).toBeNull()
+  await expect(commands.runNow(saved.id)).rejects.toThrow('demoOnly')
+  await expect(commands.setSchedule(saved.id, true, 60)).rejects.toThrow('demoOnly')
+  expect(snapshot().runs).toEqual(before.runs)
   expect(create).not.toHaveBeenCalled()
   expect(fetch).not.toHaveBeenCalled()
 })
 
-it('deduplicates repeated runs, records changes and preserves history until demo reset', async () => {
+it('counts only accepted scheduled ticks and keeps prior observations until demo reset', async () => {
   vi.useFakeTimers()
   vi.stubGlobal('localStorage', { getItem: () => null, setItem: vi.fn() })
   vi.stubGlobal('fetch', vi.fn())
   const { commands, snapshot, subscribe, reset } = createDemo()
   const unmount = subscribe(vi.fn())
-  await commands.saveJob({ ...newJob('en'), name: 'Demo', topic: 'Bikes', enabled: true })
-  const { id } = snapshot().jobs[0]
-  for (const [added, updated] of [
-    [3, 0],
-    [0, 0],
-    [1, 1],
-  ]) {
-    await commands.runNow(id)
-    await expect(commands.runNow(id)).rejects.toThrow('runActive')
-    vi.advanceTimersByTime(2000)
-    expect(snapshot().runs[0]).toMatchObject({ status: 'success', added, updated })
-  }
+  const sample = snapshot().jobs[0]
+  const { id } = sample
+  await commands.saveJob({ ...sample, intervalMinutes: 1, scheduleRuns: 2, enabled: true }, id)
+  vi.advanceTimersByTime(59_000)
+  await commands.runNow(id)
+  await expect(commands.runNow(id)).rejects.toThrow('runActive')
+  vi.advanceTimersByTime(3_000)
+  expect(snapshot().jobs[0].scheduleRemaining).toBe(2)
+  expect(snapshot().runs[0]).toMatchObject({ status: 'success', added: 1, updated: 1 })
+  const observed = snapshot().listings.length
+  vi.advanceTimersByTime(60_000)
+  expect(snapshot().runs[0]).toMatchObject({ trigger: 'scheduled', added: 0, updated: 0 })
+  await commands.saveJob({ ...snapshot().jobs[0], name: 'Renamed' }, id)
+  expect(snapshot().jobs[0].scheduleRemaining).toBe(1)
+  vi.advanceTimersByTime(60_000)
+  expect(snapshot().jobs[0]).toMatchObject({ enabled: false, nextRun: null, scheduleRemaining: 0 })
+  await commands.setSchedule(id, true, 1)
+  expect(snapshot().jobs[0].scheduleRemaining).toBe(2)
   await commands.archiveJob(id, true)
   expect(snapshot().jobs[0]).toMatchObject({ archived: true, enabled: false, nextRun: null })
-  expect(snapshot().listings.filter((l) => l.jobId === id)).toHaveLength(4)
+  expect(snapshot().listings.length).toBeGreaterThanOrEqual(observed)
   await expect(commands.runNow(id)).rejects.toThrow('jobArchived')
   reset()
   expect(snapshot().runs.some((r) => r.jobId === id)).toBe(false)

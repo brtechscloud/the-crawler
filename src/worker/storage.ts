@@ -40,6 +40,9 @@ export class CrawlerStore {
       runId TEXT NOT NULL REFERENCES crawler_runs(id), url TEXT NOT NULL,
       kind TEXT NOT NULL, attributes TEXT NOT NULL, PRIMARY KEY(runId, url)
     )`
+    void this.sql`CREATE TABLE IF NOT EXISTS crawler_run_sources (
+      runId TEXT PRIMARY KEY REFERENCES crawler_runs(id), summary TEXT NOT NULL
+    )`
   }
 
   mcpKeys(workspace: string): McpKeys {
@@ -103,12 +106,15 @@ export class CrawlerStore {
   }
 
   details(id: string): RunDetails {
-    const [run] = this.sql<{ config: string }>`SELECT config FROM crawler_runs WHERE id = ${id}`
+    const [run] = this.sql<{ config: string; summary: string | null }>`
+      SELECT config, summary FROM crawler_runs
+      LEFT JOIN crawler_run_sources ON id = runId WHERE id = ${id}`
     if (!run) throw new Error('runNotFound')
     const items = this.sql<ItemRow & Pick<RunItem, 'kind'>>`
       SELECT url, attributes, kind FROM crawler_run_items WHERE runId = ${id} ORDER BY rowid`
     return {
       fields: JSON.parse(run.config).fields,
+      sources: run.summary ? JSON.parse(run.summary) : [],
       items: items.map((row) => ({ ...candidate(row), kind: row.kind })),
     }
   }
@@ -149,7 +155,7 @@ export class CrawlerStore {
 
   // Called in a single transaction, so the latest values, item history and
   // counts either all change together or none of them do.
-  finish(id: string, jobId: string, { items, pages, error }: CrawlResult) {
+  finish(id: string, jobId: string, { items, pages, error, sources }: CrawlResult) {
     const now = Date.now()
     let added = 0
     let updated = 0
@@ -167,7 +173,12 @@ export class CrawlerStore {
       void this.sql`INSERT INTO crawler_run_items (runId, url, attributes, kind)
         VALUES (${id}, ${url}, ${attributes}, ${kind})`
     }
-    const status = error ? (items.length ? 'partial' : 'failed') : 'success'
+    if (sources?.length) {
+      void this.sql`INSERT INTO crawler_run_sources (runId, summary)
+        VALUES (${id}, ${JSON.stringify(sources)})`
+    }
+    const anySuccess = items.length > 0 || sources?.some((source) => !source.error)
+    const status = error ? (anySuccess ? 'partial' : 'failed') : 'success'
     void this.sql`UPDATE crawler_runs SET status = ${status}, finishedAt = ${now}, error = ${error},
       found = ${items.length}, added = ${added}, updated = ${updated}, pages = ${pages} WHERE id = ${id}`
   }

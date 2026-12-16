@@ -42,34 +42,53 @@ function SavedItems({ id, commands, live }: { id: string; commands: Commands; li
   }, [commands, id])
   if (!details) return <p role="status">{t('runs.loading')}</p>
   if (details === 'failed') return <p role="alert">{t('runs.loadFailed')}</p>
-  if (!details.items.length) return <p>{t('runs.noResults')}</p>
   const locale = i18n.language.startsWith('ro') ? 'ro' : 'en'
-  return details.items.map((item) => (
-    <div key={item.url} className="run-item">
-      <div>
-        <span className={'run-kind ' + item.kind}>{t('runs.kind.' + item.kind)}</span>
-        <strong>
-          <SourceLink url={live ? item.url : undefined}>{item.values.title || item.url}</SourceLink>
-        </strong>
-      </div>
-      <dl>
-        {details.fields
-          .filter((f) => f.key !== 'title')
-          .map((field) => (
-            <div key={field.key}>
-              <dt>{field.label}</dt>
-              <dd>
-                <ListingField
-                  field={field}
-                  text={formatValue(field, item.values[field.key], locale)}
-                  source={live ? item.url : undefined}
-                />
-              </dd>
+  return (
+    <>
+      {!!details.sources?.length && (
+        <dl className="run-sources" aria-label={t('sources')}>
+          {details.sources.map(({ origin, count, error }, index) => (
+            <div key={index}>
+              <dt>{origin}</dt>
+              {(!error || count > 0) && <dd>{t('runs.beforeFilters', { count })}</dd>}
+              {error && (
+                <dd className="run-error">
+                  {t('errors.' + error, { defaultValue: t('runs.unknownError') })}
+                </dd>
+              )}
             </div>
           ))}
-      </dl>
-    </div>
-  ))
+        </dl>
+      )}
+      {!details.items.length && <p>{t('runs.noResults')}</p>}
+      {details.items.map((item) => (
+        <div key={item.url} className="run-item">
+          <div>
+            <span className={'run-kind ' + item.kind}>{t('runs.kind.' + item.kind)}</span>
+            <strong>
+              <SourceLink url={live ? item.url : undefined}>{item.values.title || item.url}</SourceLink>
+            </strong>
+          </div>
+          <dl>
+            {details.fields
+              .filter((f) => f.key !== 'title')
+              .map((field) => (
+                <div key={field.key}>
+                  <dt>{field.label}</dt>
+                  <dd>
+                    <ListingField
+                      field={field}
+                      text={formatValue(field, item.values[field.key], locale)}
+                      source={live ? item.url : undefined}
+                    />
+                  </dd>
+                </div>
+              ))}
+          </dl>
+        </div>
+      ))}
+    </>
+  )
 }
 
 export function History({
@@ -201,8 +220,6 @@ export function History({
                     <div className="run-snapshot">
                       {pending ? (
                         <p>{t('runs.pending')}</p>
-                      ) : run.found === 0 ? (
-                        <p>{t('runs.noResults')}</p>
                       ) : (
                         <SavedItems id={run.id} commands={commands} live={data.mode === 'live'} />
                       )}

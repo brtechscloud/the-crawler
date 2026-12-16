@@ -43,7 +43,8 @@ function JobRow({
   const [waiting, setWaiting] = useState(false)
   const run = data.runs.find((r) => r.jobId === job.id)
   const active = run?.status === 'running' || run?.status === 'queued'
-  const available = ready(job, data.searchEnabled)
+  const draftOnly = data.mode === 'demo' && !job.demoSample
+  const available = !draftOnly && ready(job, data.searchEnabled)
   const host = job.urls.length ? new URL(job.urls[0]).hostname : ''
   const Icon =
     host === 'homes.example.com'
@@ -110,7 +111,11 @@ function JobRow({
             aria-describedby={noticeId}
             disabled={!available || waiting}
             aria-label={t(job.enabled ? 'pause' : 'resume') + ' · ' + job.name}
-            title={available ? t(job.enabled ? 'pause' : 'resume') : t('errors.jobNotReady')}
+            title={
+              available
+                ? t(job.enabled ? 'pause' : 'resume')
+                : t(draftOnly ? 'errors.demoOnly' : 'errors.jobNotReady')
+            }
             onClick={() => action(() => commands.setSchedule(job.id, !job.enabled, job.intervalMinutes))}
           >
             <span />
@@ -119,6 +124,9 @@ function JobRow({
         <div>
           {job.archived ? t('runs.archived') : schedule}
           {job.nextRun && <small>{stamp(job.nextRun)}</small>}
+          {job.enabled && job.scheduleRemaining != null && (
+            <small>{t('remainingAttempts', { count: job.scheduleRemaining })}</small>
+          )}
         </div>
       </div>
       <button
@@ -148,7 +156,7 @@ function JobRow({
           <Button
             disabled={active || !available || waiting}
             aria-describedby={noticeId}
-            title={!available ? t('errors.jobNotReady') : ''}
+            title={!available ? t(draftOnly ? 'errors.demoOnly' : 'errors.jobNotReady') : ''}
             onClick={() => action(() => commands.runNow(job.id))}
           >
             {active ? <LoaderCircle className="spin" size={15} /> : <Play size={14} />}{' '}

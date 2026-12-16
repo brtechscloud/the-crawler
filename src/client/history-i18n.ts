@@ -23,6 +23,7 @@ export const runsEn = {
   loading: 'Loading results…',
   loadFailed: 'Couldn’t load the saved results. Close this row and try again.',
   noResults: 'No results were saved during this run.',
+  beforeFilters: 'Before filters and limits · {{count}}',
   unknownError: 'The crawl encountered an unexpected error.',
 }
 
@@ -52,5 +53,6 @@ export const runsRo: typeof runsEn & { count_few: string } = {
   loading: 'Se încarcă rezultatele…',
   loadFailed: 'Rezultatele salvate nu au putut fi încărcate. Închide rândul și încearcă din nou.',
   noResults: 'Nu s-au salvat rezultate în această rulare.',
+  beforeFilters: 'Înainte de filtre și limite · {{count}}',
   unknownError: 'A apărut o eroare neașteptată în timpul rulării.',
 }

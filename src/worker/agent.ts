@@ -4,7 +4,8 @@ import { matchingJob } from '../shared/job-proposal'
 import { mcpClients, type McpClient } from '../shared/mcp'
 import { filterCandidates, ready, validateJob } from '../shared/model'
 import { previewPrompt } from '../shared/prompt'
-import type { Commands, Job, JobInput, Locale, Run, RunDetails, Snapshot } from '../shared/types'
+import { afterScheduledRun, remainingRuns } from '../shared/schedule'
+import type { Commands, Job, JobInput, Locale, RunDetails, Snapshot } from '../shared/types'
 import { propose } from './prompt-model'
 import { crawl } from './crawl'
 import { CrawlerStore } from './storage'
@@ -176,8 +177,10 @@ export class CrawlerAgent extends Agent<Env, State> implements Commands {
   }
 
   private jobFrom(input: JobInput, current?: Job): Job {
+    const validated = validateJob(input, this.searchEnabled)
     return {
-      ...validateJob(input, this.searchEnabled),
+      ...validated,
+      scheduleRemaining: remainingRuns(validated, current),
       id: current?.id ?? crypto.randomUUID(),
       createdAt: current?.createdAt ?? Date.now(),
       archived: false,
@@ -222,7 +225,7 @@ export class CrawlerAgent extends Agent<Env, State> implements Commands {
     const { job, scheduleId } = this.existing(id, true)
     if (job.archived === archived) return
     if (this.store.activeRuns().some((run) => run.jobId === id)) throw new Error('runActive')
-    await this.persist({ ...job, archived, enabled: false }, scheduleId)
+    await this.persist({ ...job, archived, enabled: false, scheduleRemaining: undefined }, scheduleId)
   }
 
   @callable()
@@ -236,7 +239,7 @@ export class CrawlerAgent extends Agent<Env, State> implements Commands {
     const { job } = this.existing(id)
     if (!ready(job, this.searchEnabled)) throw new Error('jobNotReady')
     const runId = crypto.randomUUID()
-    if (!(await this.enqueue(job, 'manual', runId))) throw new Error('runActive')
+    if (!(await this.enqueue(job, runId))) throw new Error('runActive')
     return runId
   }
 
@@ -247,13 +250,21 @@ export class CrawlerAgent extends Agent<Env, State> implements Commands {
       return
     }
     // A replay of this tick uses the original run ID. Overlapping ticks are skipped.
-    await this.enqueue(current.job, 'scheduled', `${schedule.id}:${schedule.time}`)
+    await this.enqueue(current.job, `${schedule.id}:${schedule.time}`, schedule.id)
   }
 
-  private async enqueue(job: Job, trigger: Run['trigger'], id: string) {
-    if (!this.store.enqueue(id, job, trigger)) return false
+  private async enqueue(job: Job, id: string, scheduleId?: string) {
+    const next = scheduleId && job.scheduleRuns ? afterScheduledRun(job) : undefined
+    // Reserve the tick and consume its allowance together, before yielding to the SDK.
+    const accepted = this.ctx.storage.transactionSync(() => {
+      if (!this.store.enqueue(id, job, scheduleId ? 'scheduled' : 'manual')) return false
+      if (scheduleId && next) this.store.putJob(next, next.enabled ? scheduleId : null)
+      return true
+    })
+    if (!accepted) return false
     this.changed()
     try {
+      if (scheduleId && next && !next.enabled) await this.cancelSchedule(scheduleId)
       await this.schedule(0, 'executeRun', id)
     } catch {
       this.store.fail(id, 'scheduleFailed')

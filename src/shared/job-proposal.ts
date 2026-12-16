@@ -42,6 +42,19 @@ export const proposalSchema = z.strictObject({
     .optional()
     .describe('ISO currency code for the price field, e.g. RON or EUR.'),
   instructions: z.string().max(2000).default(''),
+  resultLimit: z
+    .int()
+    .min(1)
+    .max(45)
+    .optional()
+    .describe('Maximum matches per run, after filters and deduplication.'),
+  newestFirst: z.boolean().optional().describe('Prefer known publication dates, newest first.'),
+  scheduleRuns: z
+    .int()
+    .min(1)
+    .max(365)
+    .optional()
+    .describe('Number of scheduled attempts per activation. Manual runs do not count.'),
   intervalMinutes: z
     .int()
     .min(1)
