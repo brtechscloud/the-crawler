@@ -30,10 +30,26 @@ test('a scoped MCP key can create a paused job exactly once, then be revoked', a
       ready: true,
       job: { enabled: false },
     })
-    expect((await call('create_job')).structuredContent).toMatchObject({ created: true, enabled: false })
-    expect((await call('create_job')).structuredContent).toMatchObject({ created: false })
+    const summary = { id: expect.any(String), name: args.name, intervalMinutes: 360 }
+    expect((await call('create_job')).structuredContent).toEqual({
+      ...summary,
+      created: true,
+      enabled: false,
+    })
     await page.getByRole('button', { name: 'Jobs', exact: true }).click()
-    await expect(page.locator('.job-row').filter({ hasText: args.name })).toContainText('Paused')
+    const schedule = page.getByRole('switch', { name: args.name })
+    await expect(schedule).not.toBeChecked()
+    await schedule.click()
+    await expect(schedule).toBeChecked()
+    expect((await call('create_job')).structuredContent).toEqual({
+      ...summary,
+      created: false,
+      enabled: true,
+    })
+    const list = await client.callTool({ name: 'list_jobs', arguments: {} })
+    expect(list.structuredContent).toEqual({
+      jobs: expect.arrayContaining([{ ...summary, enabled: true }]),
+    })
     await page.getByRole('button', { name: 'Settings' }).click()
     page.once('dialog', (dialog) => dialog.accept())
     await access.getByRole('button', { name: 'Revoke' }).click()
