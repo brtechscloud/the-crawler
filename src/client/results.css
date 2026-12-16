@@ -1,0 +1,222 @@
+.results-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.results-tools,
+.results-group > header,
+.results-group > header > div,
+.listing-dialog > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.results-tools label {
+  flex: 1;
+  position: relative;
+}
+.results-tools label svg {
+  position: absolute;
+  left: 12px;
+  top: calc(50% - 8px);
+  color: var(--muted);
+}
+.results-tools input[type='search'] {
+  padding-left: 36px;
+  width: 100%;
+}
+.results-tools select {
+  width: min(40%, 320px);
+}
+.results-group > header,
+.listing-dialog > header {
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.results-group h2 span {
+  font-size: 14px;
+  margin-left: 5px;
+}
+.results-group .btn {
+  font-size: 13px;
+  min-height: 32px;
+}
+.results-scroll {
+  overflow-x: auto;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 12px 0;
+}
+.results-scroll table {
+  width: 100%;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+}
+.results-scroll th {
+  background: var(--paper);
+  color: var(--muted);
+  font-weight: 550;
+  text-align: left;
+}
+.results-scroll th button,
+.results-scroll td button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.results-scroll :is([aria-sort], button:hover) {
+  color: var(--teal);
+}
+.results-scroll tbody tr {
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+.results-scroll tbody tr:is(:hover, :focus-within) {
+  background: var(--mist);
+}
+.results-scroll td {
+  padding: 14px 12px;
+  white-space: nowrap;
+}
+.results-scroll td span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 76px;
+  max-width: 190px;
+}
+.results-scroll td[data-key='title'] {
+  font-weight: 560;
+  font-size: 14px;
+}
+.results-scroll td:is([data-key='title'], [data-type='longtext']) span {
+  min-width: 160px;
+  max-width: 310px;
+}
+.results-scroll td:is([data-type='url'], [data-type='longtext'], :last-child) {
+  color: var(--muted);
+}
+.results-scroll td:last-child {
+  width: 40px;
+  padding: 0;
+}
+.listing-dialog[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  margin: auto;
+  width: min(36rem, 94vw);
+  max-height: 90dvh;
+  overflow-y: auto;
+  padding: clamp(16px, 4vw, 28px);
+  border-radius: 14px;
+  background: white;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.listing-dialog::backdrop {
+  background: rgb(18 47 48 / 38%);
+}
+.listing-dialog > .btn {
+  justify-self: start;
+}
+.listing-content > * + * {
+  margin-top: 12px;
+}
+.listing-content :is(h1, h2, h3, h4, h5, h6) {
+  font-size: 18px;
+  font-weight: 600;
+}
+.listing-content :is(p, pre),
+.listing-dialog dd {
+  white-space: pre-wrap;
+}
+.listing-content :is(ul, ol) {
+  list-style: revert;
+  padding-left: 20px;
+}
+.listing-content a {
+  color: var(--teal);
+  text-decoration: underline;
+}
+.listing-dialog summary {
+  cursor: pointer;
+  color: var(--teal);
+  font-weight: 540;
+}
+.listing-dialog dl > div {
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  gap: 12px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.listing-dialog dt {
+  color: var(--muted);
+}
+@media (max-width: 720px) {
+  .results-tools,
+  .results-group > header {
+    flex-wrap: wrap;
+  }
+  .results-tools label {
+    flex-basis: 100%;
+  }
+  .results-tools select {
+    flex: 1;
+    min-width: 0;
+  }
+  .results-scroll :is(table, thead, tbody, th, td) {
+    display: block;
+  }
+  .results-scroll thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 6px 10px;
+    background: var(--paper);
+  }
+  .results-scroll th button {
+    padding: 0 6px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-height: 34px;
+  }
+  .results-scroll tbody tr {
+    display: grid;
+    position: relative;
+    gap: 6px;
+    padding: 16px 42px 16px 16px;
+  }
+  .results-scroll td {
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+    padding: 0;
+  }
+  .results-scroll td:not([data-key='title'])::before {
+    content: attr(data-label);
+    color: var(--muted);
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .results-scroll tbody td[data-key] span {
+    min-width: 0;
+    max-width: none;
+  }
+  .results-scroll td:last-child {
+    display: block;
+    position: absolute;
+    right: 0;
+    top: 6px;
+  }
+}
