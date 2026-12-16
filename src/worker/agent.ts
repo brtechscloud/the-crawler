@@ -1,5 +1,6 @@
 import { Agent, callable, type Connection, type Schedule } from 'agents'
 import { mockCrawl } from '../shared/fixtures'
+import { mcpClients, type McpClient } from '../shared/mcp'
 import { filterCandidates, ready, validateJob } from '../shared/model'
 import type { Commands, Job, JobInput, Run, RunDetails, Snapshot } from '../shared/types'
 import { crawl } from './crawl'
@@ -22,6 +23,25 @@ export class CrawlerAgent extends Agent<Env, State> implements Commands {
 
   private get searchEnabled() {
     return this.env.SEARCH_ENABLED === 'true'
+  }
+
+  private get workspace() {
+    return [this.env.MODE, this.env.LIVE_HOST, this.env.GITHUB_OWNER_ID].join(':')
+  }
+
+  @callable()
+  async setMcpKey(client: McpClient, digest: string | null) {
+    if (
+      !mcpClients.includes(client) ||
+      (digest !== null && (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest)))
+    )
+      throw new Error('invalidInput')
+    this.store.setMcpKey(client, this.workspace, digest)
+    this.changed()
+  }
+
+  async acceptsMcpKey(digest: string) {
+    return this.store.acceptsMcpKey(this.workspace, digest)
   }
 
   // Only the Worker can call these session methods. The expiry schedule doubles
@@ -99,6 +119,7 @@ export class CrawlerAgent extends Agent<Env, State> implements Commands {
       listings: this.store.listings(),
       runs: this.store.runs(),
       searchEnabled: this.searchEnabled,
+      mcpKeys: this.store.mcpKeys(this.workspace),
       mode: this.env.MODE === 'live' ? 'live' : 'mock',
     }
   }

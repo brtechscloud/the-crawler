@@ -1,5 +1,6 @@
 import { routeAgentRequest } from 'agents'
 import { authorize } from './auth'
+import { handleMcp } from './mcp/handler'
 
 export { CrawlerAgent } from './agent'
 
@@ -8,6 +9,8 @@ export default {
     const { pathname, hostname, origin } = new URL(request.url)
     const local = import.meta.env.DEV && ['127.0.0.1', 'localhost'].includes(hostname)
     const missing = () => new Response('Not found', { status: 404 })
+    if (pathname === '/mcp') return handleMcp(request, env, local)
+    if (pathname.startsWith('/mcp/')) return missing()
     if (pathname === '/agents' || pathname.startsWith('/agents/')) return missing()
     if (pathname !== '/live' && !pathname.startsWith('/live/')) return env.ASSETS.fetch(request)
 

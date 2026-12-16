@@ -1,3 +1,5 @@
+import type { McpClient, McpKeys } from './mcp'
+
 export type Locale = 'en' | 'ro'
 export type FieldType = 'text' | 'longtext' | 'number' | 'currency' | 'date' | 'boolean' | 'url' | 'enum'
 export type Value = string | number | boolean | null
@@ -67,6 +69,7 @@ export interface RunDetails {
   items: RunItem[]
 }
 export interface Snapshot {
+  mcpKeys?: McpKeys
   jobs: Job[]
   listings: Listing[]
   runs: Run[]
@@ -74,6 +77,7 @@ export interface Snapshot {
   mode: 'demo' | 'mock' | 'live'
 }
 export interface Commands {
+  setMcpKey?(client: McpClient, digest: string | null): Promise<void>
   saveJob(input: JobInput, id?: string): Promise<void>
   archiveJob(id: string, archived: boolean): Promise<void>
   setSchedule(id: string, enabled: boolean, intervalMinutes: number): Promise<void>

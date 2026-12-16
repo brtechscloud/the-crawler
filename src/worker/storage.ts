@@ -1,5 +1,6 @@
 import type { Agent } from 'agents'
 import { classify } from '../shared/model'
+import type { McpClient, McpKeys } from '../shared/mcp'
 import type { Candidate, CrawlResult, Job, Listing, Run, RunDetails, RunItem } from '../shared/types'
 
 type JobRow = { config: string; scheduleId: string | null }
@@ -15,6 +16,9 @@ export class CrawlerStore {
   constructor(private readonly sql: Agent['sql']) {}
 
   initialize() {
+    void this.sql`CREATE TABLE IF NOT EXISTS crawler_mcp_keys (
+      client TEXT PRIMARY KEY, workspace TEXT NOT NULL, digest TEXT NOT NULL, expiresAt INTEGER NOT NULL
+    )`
     void this.sql`CREATE TABLE IF NOT EXISTS crawler_jobs (
       id TEXT PRIMARY KEY, config TEXT NOT NULL, scheduleId TEXT
     )`
@@ -36,6 +40,29 @@ export class CrawlerStore {
       runId TEXT NOT NULL REFERENCES crawler_runs(id), url TEXT NOT NULL,
       kind TEXT NOT NULL, attributes TEXT NOT NULL, PRIMARY KEY(runId, url)
     )`
+  }
+
+  mcpKeys(workspace: string): McpKeys {
+    const keys = this.sql<{ client: McpClient; expiresAt: number }>`SELECT client, expiresAt
+      FROM crawler_mcp_keys WHERE workspace = ${workspace} AND expiresAt > ${Date.now()}`
+    return Object.fromEntries(keys.map(({ client, expiresAt }) => [client, expiresAt]))
+  }
+
+  setMcpKey(client: McpClient, workspace: string, digest: string | null) {
+    if (digest === null) {
+      void this.sql`DELETE FROM crawler_mcp_keys WHERE client = ${client} AND workspace = ${workspace}`
+      return
+    }
+    const expiresAt = Date.now() + 30 * 86400_000
+    void this.sql`INSERT OR REPLACE INTO crawler_mcp_keys (client, workspace, digest, expiresAt)
+      VALUES (${client}, ${workspace}, ${digest}, ${expiresAt})`
+  }
+
+  acceptsMcpKey(workspace: string, digest: string) {
+    return (
+      this.sql`SELECT 1 FROM crawler_mcp_keys WHERE workspace = ${workspace}
+      AND digest = ${digest} AND expiresAt > ${Date.now()}`.length === 1
+    )
   }
 
   jobs() {
