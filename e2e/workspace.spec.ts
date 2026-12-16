@@ -29,7 +29,7 @@ test('the local SQLite agent broadcasts a manual crawl and keeps its history', a
   await page.getByLabel('Job name').fill(name)
   await page.getByLabel('Search topic').fill('Learning resources')
   await page.getByRole('button', { name: 'Next', exact: true }).click()
-  await page.getByLabel('Source URL 1').fill('https://catalogue.example.com/')
+  await expect(page.getByText('Search is simulated.', { exact: false })).toBeVisible()
   await page.getByRole('button', { name: 'Save job' }).click()
   const job = page.locator('.job-row').filter({ hasText: name })
   const other = another.locator('.job-row').filter({ hasText: name })
