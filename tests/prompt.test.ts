@@ -45,7 +45,7 @@ it('keeps controls after unsupported contact requests without passing them to in
       return null
     },
   })
-  expect(sent).toBeTruthy()
+  expect(sent).toBe('Cele mai noi anunțuri cu plăci video 3090')
   expect(JSON.stringify([sent, result.job])).not.toMatch(/telefon|example\.org|email/i)
   expect(result.warnings).toEqual(
     expect.arrayContaining([

@@ -98,8 +98,7 @@ export function requestDetails(
       /[,;]\s*(?!\d)|\s+(?=(?:[șs]i |and )?(?:trimite|send|extrage|include|afi[șs]eaz[ăa]|returneaz[ăa]|ruleaz[ăa]|filtreaz[ăa]|sorteaz[ăa]|s[ăa]-mi)\b)/iu,
     )
     .filter((c) => c.trim() && !sensitiveRequest(c))
-  const safeText = clauses.join(', ')
-  const explicit = localProposal(safeText)
+  const explicit = localProposal(clauses.join(', '))
   controls(pattern, explicit, warnings)
 
   const intent = marketplaceIntent(activeText)
@@ -157,5 +156,21 @@ export function requestDetails(
     explicit.fields = explicit.fields.map((f) =>
       f.key === 'marimea_cadrului' ? { ...f, key: 'frame_size' } : f,
     )
-  return { explicit, extra, warnings, urls, safeText, product, auto }
+  // The model only needs the search and unresolved constraints. Do not make
+  // it reinterpret scheduling, delivery or counting as title/price filters.
+  const safeText = clauses
+    .filter((clause, index) => {
+      if (!index) return true
+      const part = plain(clause.trim())
+      if (runNow.test(part) || duration.test(part) || /^(si|and)$/.test(part)) return false
+      if (
+        newest.test(part) &&
+        resultCount.test(part) &&
+        !/\b(?:sub|under|pana|lei|ron|eur|fara|without|include)\b/.test(part)
+      )
+        return false
+      return true
+    })
+    .join(', ')
+  return { explicit, extra, warnings, urls, safeText, product }
 }
