@@ -14,6 +14,7 @@ export default defineConfig(({ command, mode, isPreview }) => {
       tailwindcss(),
       cloudflare({
         remoteBindings: dev && !mock,
+        persistState: { path: mock ? '.wrangler/state-mock' : '.wrangler/state-live' },
         config(config) {
           if (mock) {
             delete config.ai

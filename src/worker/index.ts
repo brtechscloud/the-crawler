@@ -1,6 +1,6 @@
-import { Agent, routeAgentRequest } from 'agents'
+import { routeAgentRequest } from 'agents'
 
-export class CrawlerAgent extends Agent<Env> {}
+export { CrawlerAgent } from './agent'
 
 export default {
   async fetch(request, env) {

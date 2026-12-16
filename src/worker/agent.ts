@@ -1,0 +1,195 @@
+import { Agent, callable, type Connection, type Schedule } from 'agents'
+import { mockCrawl } from '../shared/fixtures'
+import { filterCandidates, ready, validateJob } from '../shared/model'
+import type { Commands, Job, JobInput, Run, RunDetails, Snapshot } from '../shared/types'
+import { crawl } from './crawl'
+import { CrawlerStore } from './storage'
+
+type State = { revision: number }
+const cooldownMs = 20_000
+
+function checkId(id: string) {
+  if (typeof id !== 'string' || !id || id.length > 128) throw new Error('invalidInput')
+}
+
+export class CrawlerAgent extends Agent<Env, State> implements Commands {
+  override initialState = { revision: 0 }
+  private readonly store = new CrawlerStore(this.sql.bind(this))
+
+  private get searchEnabled() {
+    return this.env.SEARCH_ENABLED === 'true'
+  }
+
+  override validateStateChange(_next: State, source: Connection | 'server') {
+    if (source !== 'server') throw new Error('readOnly')
+  }
+
+  // The socket only signals revisions. SQLite owns the data and immutable history.
+  private changed() {
+    this.setState({ revision: this.state.revision + 1 })
+  }
+
+  override async onStart() {
+    this.store.initialize()
+    const active = this.store.activeRuns()
+    if (!active.length) return
+    const pending = new Set(
+      (await this.listSchedules())
+        .filter((schedule) => schedule.callback === 'executeRun')
+        .map((schedule) => schedule.payload),
+    )
+    for (const run of active) {
+      // Only a queued run may start. Never silently launch another paid browser
+      // after a Worker restart during an in-flight crawl.
+      if (run.status === 'running') {
+        this.store.fail(run.id, 'crawlInterrupted')
+        this.changed()
+      } else if (!pending.has(run.id)) {
+        await this.schedule(0, 'executeRun', run.id, { idempotent: true })
+      }
+    }
+  }
+
+  @callable()
+  async snapshot(): Promise<Snapshot> {
+    const schedules = await this.listSchedules({ type: 'interval' })
+    const times = new Map(schedules.map((s) => [s.id, s.time * 1000]))
+    return {
+      jobs: this.store.jobs().map(({ job, scheduleId }) => ({
+        ...job,
+        nextRun: scheduleId ? (times.get(scheduleId) ?? null) : null,
+      })),
+      listings: this.store.listings(),
+      runs: this.store.runs(),
+      searchEnabled: this.searchEnabled,
+      mode: this.env.MODE === 'live' ? 'live' : 'mock',
+    }
+  }
+
+  @callable()
+  async runDetails(id: string): Promise<RunDetails> {
+    checkId(id)
+    return this.store.details(id)
+  }
+
+  private existing(id: string, allowArchived = false) {
+    checkId(id)
+    const row = this.store.getJob(id)
+    if (!row) throw new Error('jobNotFound')
+    if (!allowArchived && row.job.archived) throw new Error('jobArchived')
+    return row
+  }
+
+  // Keep the short scheduler change and its SQL pointer together, apart from
+  // network work. scheduleEvery preserves the due date on unrelated edits.
+  private async persist(job: Job, previousId: string | null) {
+    const saved = await this.ctx.blockConcurrencyWhile(async () => {
+      let nextId = null
+      try {
+        if (job.enabled) {
+          const next = await this.scheduleEvery(job.intervalMinutes * 60, 'scheduledCrawl', job.id)
+          nextId = next.id
+        }
+        if (previousId && previousId !== nextId) await this.cancelSchedule(previousId)
+      } catch {
+        return false
+      }
+      this.store.putJob(job, nextId)
+      return true
+    })
+    if (!saved) throw new Error('scheduleFailed')
+    this.changed()
+  }
+
+  @callable()
+  async saveJob(input: JobInput, id?: string): Promise<void> {
+    // An explicitly undefined argument becomes null in a WebSocket JSON array.
+    const current = id == null ? undefined : this.existing(id)
+    const job: Job = {
+      ...validateJob(input, this.searchEnabled),
+      id: current?.job.id ?? crypto.randomUUID(),
+      createdAt: current?.job.createdAt ?? Date.now(),
+      archived: false,
+      nextRun: null,
+    }
+    await this.persist(job, current?.scheduleId ?? null)
+  }
+
+  @callable()
+  async archiveJob(id: string, archived: boolean): Promise<void> {
+    if (typeof archived !== 'boolean') throw new Error('invalidInput')
+    const { job, scheduleId } = this.existing(id, true)
+    if (job.archived === archived) return
+    if (this.store.activeRuns().some((run) => run.jobId === id)) throw new Error('runActive')
+    await this.persist({ ...job, archived, enabled: false }, scheduleId)
+  }
+
+  @callable()
+  async setSchedule(id: string, enabled: boolean, intervalMinutes: number): Promise<void> {
+    const { job } = this.existing(id)
+    await this.saveJob({ ...job, enabled, intervalMinutes }, id)
+  }
+
+  @callable()
+  async runNow(id: string): Promise<string> {
+    const { job } = this.existing(id)
+    if (!ready(job, this.searchEnabled)) throw new Error('jobNotReady')
+    const runId = crypto.randomUUID()
+    if (!(await this.enqueue(job, 'manual', runId))) throw new Error('runActive')
+    return runId
+  }
+
+  async scheduledCrawl(id: string, schedule: Schedule<string>) {
+    const current = this.store.getJob(id)
+    if (!current || current.scheduleId !== schedule.id || !current.job.enabled || current.job.archived) {
+      await this.cancelSchedule(schedule.id)
+      return
+    }
+    // A replay of this tick uses the original run ID. Overlapping ticks are skipped.
+    await this.enqueue(current.job, 'scheduled', `${schedule.id}:${schedule.time}`)
+  }
+
+  private async enqueue(job: Job, trigger: Run['trigger'], id: string) {
+    if (!this.store.enqueue(id, job, trigger)) return false
+    this.changed()
+    try {
+      await this.schedule(0, 'executeRun', id)
+    } catch {
+      this.store.fail(id, 'scheduleFailed')
+      this.changed()
+      throw new Error('scheduleFailed')
+    }
+    return true
+  }
+
+  // Only scheduler callbacks execute crawls, serially across the whole workspace.
+  async executeRun(id: string) {
+    const live = this.env.MODE === 'live'
+    if (live) {
+      // Search may delay the browser launch, so measure from completion. Round
+      // up because the SDK stores schedule times at whole-second precision.
+      const after = this.store.lastFinished() + cooldownMs
+      if (after > Date.now()) {
+        try {
+          await this.schedule(new Date(Math.ceil(after / 1000) * 1000), 'executeRun', id)
+        } catch {
+          this.store.fail(id, 'scheduleFailed')
+          this.changed()
+        }
+        return
+      }
+    }
+    const job = this.store.start(id)
+    if (!job) return
+    this.changed()
+    try {
+      if (!live) await scheduler.wait(450)
+      const result = live ? await crawl(job, this.env) : mockCrawl(job, this.store.runNumber(job.id))
+      const items = filterCandidates(job, result.items)
+      this.ctx.storage.transactionSync(() => this.store.finish(id, job.id, { ...result, items }))
+    } catch {
+      this.store.fail(id, 'crawlFailed')
+    }
+    this.changed()
+  }
+}
