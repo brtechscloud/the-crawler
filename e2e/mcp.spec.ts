@@ -11,6 +11,11 @@ test('a scoped MCP key can create a paused job exactly once, then be revoked', a
   await page.goto('/live')
   await page.getByRole('button', { name: 'Settings' }).click()
   const access = page.getByRole('group', { name: 'Codex' })
+  await access.getByText('Set up Codex in three steps').click()
+  await expect(access.locator('code')).toHaveText(
+    `codex mcp add crawler --url ${url.href} --bearer-token-env-var CRAWLER_CODEX_TOKEN`,
+  )
+  await expect(access.locator('blockquote')).toContainText('Biciclete București')
   await access.getByRole('button', { name: 'Create key' }).click()
   const token = await access.getByLabel('Access key for Codex').inputValue()
   await access.getByRole('button', { name: 'Done' }).click()

@@ -18,7 +18,7 @@ import { Activity, Findings } from './Overview'
 import { Jobs } from './Jobs'
 import { Results } from './Results'
 import { History } from './History'
-import { McpAccess } from './McpAccess'
+import { McpAccess, McpGuide } from './McpAccess'
 import { JobPrompt } from './JobPrompt'
 
 const JobEditor = lazy(async () => ({ default: (await import('./JobEditor')).JobEditor }))
@@ -199,6 +199,7 @@ export function App({ data, commands, reset }: Props) {
           </button>
         )}
         {overview && all.length > 0 && <Findings data={data} open={open} />}
+        {overview && data.mode === 'demo' && <McpGuide demo />}
         {page === 'edit' && (
           <Suspense fallback={<p role="status">{t(job ? 'editor.edit' : 'editor.new')}</p>}>
             <JobEditor
