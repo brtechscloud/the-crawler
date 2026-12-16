@@ -738,6 +738,13 @@ nav button[aria-current] {
   }
 }
 @media (max-width: 425px) {
+  .private-nav {
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .private-nav button {
+    font-size: clamp(12px, 3.6vw, 13px);
+  }
   .utilities .mode {
     font-size: 0;
     gap: 0;

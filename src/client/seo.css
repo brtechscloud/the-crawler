@@ -1,0 +1,115 @@
+.seo-monitor {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.seo-bar,
+.seo-status,
+.seo-columns dl > div,
+.seo-monitor li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.seo-bar {
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+.seo-bar select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.seo-status {
+  flex-wrap: wrap;
+  background: var(--mist);
+  border-radius: 12px;
+  padding: 18px 22px;
+}
+.seo-status dt,
+.seo-bar span,
+.seo-monitor thead th {
+  font-size: 13px;
+  color: var(--muted);
+}
+.seo-monitor dd,
+.seo-monitor summary,
+.seo-change > * {
+  font-weight: 550;
+}
+.seo-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 48px;
+  margin-bottom: 12px;
+}
+.seo-monitor section {
+  margin-top: 30px;
+}
+.seo-monitor section h2 {
+  margin-bottom: 12px;
+}
+.seo-columns dl > div {
+  padding-block: 7px;
+  border-top: 1px solid var(--line);
+}
+.seo-columns dd {
+  max-width: 54%;
+  text-align: right;
+}
+.seo-monitor li {
+  justify-content: start;
+  padding-block: 6px;
+}
+.seo-monitor li svg {
+  flex: none;
+  margin-top: 4px;
+}
+.seo-monitor summary {
+  color: var(--teal);
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.seo-scroll {
+  overflow-x: auto;
+}
+.seo-monitor table {
+  width: 100%;
+  min-width: 600px;
+  text-align: right;
+}
+.seo-monitor :is(td, th) {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.seo-monitor th {
+  font-weight: 490;
+}
+.seo-monitor tr > :first-child,
+.seo-monitor .seo-index {
+  text-align: left;
+}
+.seo-monitor th small {
+  display: block;
+}
+.seo-monitor table:not(.seo-index) tr > :not(:first-child) {
+  width: 15%;
+  white-space: nowrap;
+}
+.seo-change {
+  background: var(--mist);
+}
+@media (max-width: 760px) {
+  .seo-columns {
+    grid-template-columns: 1fr;
+  }
+  .seo-status {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    padding: 14px;
+  }
+  .seo-monitor .section-title h1 {
+    font-size: 22px;
+  }
+}

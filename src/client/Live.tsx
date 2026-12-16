@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import type { CrawlerAgent } from '../worker/agent'
 import type { Snapshot } from '../shared/types'
 import { App } from './App'
+import { SeoMonitor } from './SeoMonitor'
 
 export default function Live() {
   const { t } = useTranslation()
@@ -50,5 +51,5 @@ export default function Live() {
       </main>
     )
   }
-  return <App data={data} commands={stub} />
+  return <App data={data} commands={stub} monitor={<SeoMonitor />} />
 }

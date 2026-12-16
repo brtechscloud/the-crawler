@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowRight,
@@ -23,12 +23,13 @@ import { JobPrompt } from './JobPrompt'
 
 const JobEditor = lazy(async () => ({ default: (await import('./JobEditor')).JobEditor }))
 
-const sections = ['overview', 'jobs', 'results', 'history', 'archive'] as const
+const sections = ['overview', 'jobs', 'results', 'history', 'archive', 'seo'] as const
 type Page = (typeof sections)[number] | 'settings' | 'edit'
 interface Props {
   data: Snapshot
   commands: Commands
   reset?: () => void
+  monitor?: ReactNode
 }
 
 function Language() {
@@ -95,7 +96,7 @@ function Settings({ data, reset, commands }: Props) {
   )
 }
 
-export function App({ data, commands, reset }: Props) {
+export function App({ data, commands, reset, monitor }: Props) {
   const { t } = useTranslation()
   const [page, setPage] = useState<Page>('overview')
   const [jobId, setJobId] = useState('')
@@ -132,16 +133,18 @@ export function App({ data, commands, reset }: Props) {
           <button className="wordmark" onClick={() => open('overview')}>
             <img src={logo} alt="The Crawler" />
           </button>
-          <nav>
-            {sections.map((section) => (
-              <button
-                key={section}
-                aria-current={page === section ? 'page' : undefined}
-                onClick={() => open(section)}
-              >
-                {t(section)}
-              </button>
-            ))}
+          <nav className={monitor ? 'private-nav' : undefined}>
+            {sections
+              .filter((section) => section !== 'seo' || monitor)
+              .map((section) => (
+                <button
+                  key={section}
+                  aria-current={page === section ? 'page' : undefined}
+                  onClick={() => open(section)}
+                >
+                  {section === 'seo' ? 'SEO' : t(section)}
+                </button>
+              ))}
           </nav>
           <div className="utilities">
             <button
@@ -175,7 +178,7 @@ export function App({ data, commands, reset }: Props) {
             onSaved={finishProposal}
           />
         )}
-        {!overview && page !== 'edit' && (
+        {!overview && page !== 'edit' && page !== 'seo' && (
           <div className="section-title">
             <h1>{t(page)}</h1>
             {page === 'jobs' && create}
@@ -226,6 +229,7 @@ export function App({ data, commands, reset }: Props) {
         {page === 'history' && (
           <History data={data} commands={commands} jobId={jobId} onJob={setJobId} />
         )}
+        {page === 'seo' && monitor}
         {page === 'settings' && (
           <Settings
             data={data}
