@@ -23,7 +23,8 @@ function Details({ job, ready }: PromptPreview) {
         : t('minutes', { count: mins })
   const filters = job.filters.map(({ key, op, value }) => {
     const field = job.fields.find((f) => f.key === key)!
-    return [field.label, t('editor.' + op), value, field.format].filter(Boolean).join(' ')
+    const operator = op === 'lte' ? '≤' : op === 'gte' ? '≥' : t('editor.' + op)
+    return [field.label, operator, value, field.format].filter(Boolean).join(' ')
   })
   const rows = [
     ['editor.topic', job.topic.toLowerCase() !== job.name.toLowerCase() ? job.topic : ''],

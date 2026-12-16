@@ -12,7 +12,7 @@ test('a revised prompt needs a fresh preview and explicit save', async ({ page }
   await prompt.fill('Used cameras under $450 every 6 hours')
   await expect(save).toHaveCount(0)
   await prompt.press('Enter')
-  await expect(page.getByText('Price at most 450 USD')).toBeVisible()
+  await expect(page.getByText('Price ≤ 450 USD')).toBeVisible()
   await save.click()
   await expect(schedule).toBeVisible()
   await expect(schedule).not.toBeChecked()
