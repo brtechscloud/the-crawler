@@ -19,6 +19,7 @@
   "type": "module",
   "dependencies": {
     "@cloudflare/puppeteer": "^2.0.1",
+    "@modelcontextprotocol/server": "2.4.0",
     "@radix-ui/react-slot": "^1.5.3",
     "agents": "^0.37.0",
     "class-variance-authority": "^0.7.1",
