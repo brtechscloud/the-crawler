@@ -39,6 +39,8 @@ Deschide adresa afișată de Vite. La rădăcină găsești demo-ul. **La `/live
 
 ### Cu Codex sau Claude Code
 
+**[Creează joburi dintr-un prompt](docs/mcp.md#creează-un-job-dintr-un-prompt)** prin serverul MCP integrat. Verifică subiectul și filtrele, apoi salvează jobul în pauză. Tu decizi când pornește.
+
 **Local**
 
 > Citește AGENTS.md. Pornește proiectul local cu datele simulate implicite. Verifică la /live un job care are doar subiect și dă-mi linkul local. Lasă serviciile cloud oprite.

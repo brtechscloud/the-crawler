@@ -39,6 +39,8 @@ Open the address Vite prints. The root serves the demo. **`/live` runs the real 
 
 ### With Codex or Claude Code
 
+**[Create jobs from a prompt](docs/mcp.md)** with the built-in MCP server. Preview a topic and filters, then save a paused job. You decide when to start it.
+
 **Local**
 
 > Read AGENTS.md. Start this project locally with the default mock data. Verify a topic-only job at /live and give me the local link. Keep cloud services off.

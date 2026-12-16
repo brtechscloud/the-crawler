@@ -23,7 +23,11 @@ Prefer a small function or a focused component to a new service layer. Reuse sha
 
 ## Private access and delivery
 
-The public root is a browser-only demo. All live requests, including the agent upgrade, go through the Worker under `/live`. Use the immutable GitHub owner ID and one exact OAuth callback on `LIVE_HOST`. Keep OAuth codes, tokens and cookies out of source, logs and agent messages. Development isolation is restricted to the loopback Vite server.
+The public root is a browser-only demo. Private dashboard requests, including the agent upgrade, go through the Worker under `/live`. Use the immutable GitHub owner ID and one exact OAuth callback on `LIVE_HOST`. Keep OAuth codes, tokens and cookies out of source, logs and agent messages. Development isolation is restricted to the loopback Vite server.
+
+The separate `/mcp` route checks a workspace-bound bearer key on every request. Dashboard cookies grant no MCP access. Generate keys in the owner UI, store only their SHA-256 fingerprints for authentication and enforce a 30-day expiry. Revocation is per client and independent of dashboard sign-out.
+
+MCP may preview, list job summaries and create paused jobs. Reuse shared validation. Let the Agent decide whether a retry matches an existing job and preserve its schedule. Never give tools a workspace snapshot, listing data, run access or scheduling authority.
 
 Only the Worker can issue a session or revoke it. The Agent's expiry schedule is also the revocation record. Never expose session methods through `@callable()`. Check that sign-out closes a second tab when touching auth, routing or browser headers.
 
