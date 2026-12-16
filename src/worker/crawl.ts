@@ -1,8 +1,11 @@
 import puppeteer, { type Browser, type Page } from '@cloudflare/puppeteer'
 import { resolveSources } from './sources'
 import { canonicalUrl, publicUrl } from '../shared/model'
-import type { CrawlResult, Job } from '../shared/types'
+import { isMarketplaceSearch } from '../shared/marketplaces'
+import type { CrawlResult, Job, SourceSummary } from '../shared/types'
 import { extract, type Evidence } from './extract'
+import { readCards } from './market-cards'
+import { marketListings } from './market-listings'
 
 async function bounded<T>(action: Promise<T>, ms: number) {
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -95,34 +98,37 @@ async function render(page: Page, target: string): Promise<Evidence[]> {
   return evidence
 }
 
-export async function crawl(job: Job, env: Env): Promise<CrawlResult> {
-  const result: CrawlResult = { items: [], pages: 0, error: null }
-  const sources = await resolveSources(job, env.SEARCH_ENABLED === 'true')
-  if ('error' in sources) return { ...result, error: sources.error }
-  const targets = sources.urls
+interface Target {
+  url: string
+  source: SourceSummary
+  evidence?: Evidence[]
+}
 
+async function renderPages(targets: Target[], result: CrawlResult, env: Env) {
+  if (!targets.length) return
   let browser: Browser
   let launching: Promise<Browser> | undefined
   try {
-    const allowedDomains = [...new Set(targets.map((target) => new URL(target).hostname))]
+    const allowedDomains = [...new Set(targets.map(({ url }) => new URL(url).hostname))]
     launching = puppeteer.launch(env.BROWSER, { guardrails: { allowedDomains } })
     browser = await bounded(launching, 10_000)
   } catch (error) {
     // The binding has no launch abort signal. Release any session that arrives late.
     void launching?.then((session) => session.close()).catch(() => undefined)
-    return { ...result, error: /\b429\b/.test(String(error)) ? 'BROWSER_LIMIT' : 'BROWSER_FAILED' }
+    for (const { source } of targets)
+      source.error = /\b429\b/.test(String(error)) ? 'BROWSER_LIMIT' : 'BROWSER_FAILED'
+    return
   }
 
-  const pages: Evidence[][] = []
   try {
     for (const target of targets) {
       let page: Page | undefined
       try {
         page = await bounded(browser.newPage(), 5_000)
         result.pages++
-        pages.push(await bounded(render(page, target), 14_000))
+        target.evidence = await bounded(render(page, target.url), 14_000)
       } catch {
-        result.error ??= page ? 'PAGE_BLOCKED' : 'BROWSER_FAILED'
+        target.source.error = page ? 'PAGE_BLOCKED' : 'BROWSER_FAILED'
       } finally {
         if (page) await bounded(page.close(), 2_000).catch(() => undefined)
       }
@@ -133,14 +139,46 @@ export async function crawl(job: Job, env: Env): Promise<CrawlResult> {
       result.error ??= 'BROWSER_FAILED'
     })
   }
-  for (const evidence of pages) {
-    try {
-      const batch = await extract(env.AI, job, evidence)
-      result.items.push(...batch.items)
-      result.error ??= batch.error
-    } catch {
-      result.error ??= 'AI_FAILED'
+}
+
+export async function crawl(job: Job, env: Env): Promise<CrawlResult> {
+  const result: CrawlResult = { items: [], pages: 0, error: null }
+  const sources = await resolveSources(job, env.SEARCH_ENABLED === 'true')
+  if ('error' in sources) return { ...result, error: sources.error }
+  const targets: Target[] = sources.urls.map((url) => ({
+    url,
+    source: { origin: new URL(url).origin, count: 0, error: null },
+  }))
+  result.sources = targets.map((t) => t.source)
+  await renderPages(
+    targets.filter((t) => !isMarketplaceSearch(t.url)),
+    result,
+    env,
+  )
+
+  for (const { source, url, evidence } of targets) {
+    if (!source.error) {
+      try {
+        let batch
+        if (evidence) {
+          batch = await extract(env.AI, job, evidence)
+        } else {
+          result.pages++
+          const cards = await readCards(url)
+          batch = await marketListings(job, url, cards, env.AI)
+        }
+        source.count = batch.items.length
+        source.error = batch.error
+        result.items.push(...batch.items)
+      } catch (error) {
+        source.error = evidence
+          ? 'AI_FAILED'
+          : error instanceof Error && error.message === 'PAGE_LAYOUT'
+            ? 'PAGE_LAYOUT'
+            : 'PAGE_BLOCKED'
+      }
     }
+    result.error ??= source.error
   }
   return result
 }
