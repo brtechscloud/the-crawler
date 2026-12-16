@@ -126,6 +126,7 @@ const en = {
     AI_FAILED: 'AI extraction failed. Check the model quota.',
     AI_INVALID: 'AI returned invalid fields. Simplify the schema.',
     jobNotFound: 'Job not found.',
+    jobNameConflict: promptEn.conflict,
     jobArchived: 'Restore this job before editing.',
     runActive: 'This job is already running.',
     jobNotReady: 'Add a source before running this job.',
@@ -278,6 +279,7 @@ const ro = {
     crawlInterrupted: 'Rulare întreruptă.',
     invalidInput: 'Date invalide.',
     readOnly: 'Aceste date sunt doar pentru citire.',
+    jobNameConflict: promptRo.conflict,
     unknown: 'Operațiunea a eșuat. Reîncarcă și încearcă din nou.',
   },
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowRight,
@@ -16,11 +16,12 @@ import logo from '../../brand/logo.svg'
 import { Button } from './Button'
 import { Activity, Findings } from './Overview'
 import { Jobs } from './Jobs'
-import { JobEditor } from './JobEditor'
 import { Results } from './Results'
 import { History } from './History'
 import { McpAccess } from './McpAccess'
 import { JobPrompt } from './JobPrompt'
+
+const JobEditor = lazy(async () => ({ default: (await import('./JobEditor')).JobEditor }))
 
 const sections = ['overview', 'jobs', 'results', 'history', 'archive'] as const
 type Page = (typeof sections)[number] | 'settings' | 'edit'
@@ -120,6 +121,10 @@ export function App({ data, commands, reset }: Props) {
     </Button>
   )
   const overview = page === 'overview'
+  function finishProposal(created: boolean) {
+    open('jobs')
+    notify(t(created ? 'saved' : 'prompt.duplicate'))
+  }
   return (
     <>
       <header className="mast">
@@ -167,10 +172,7 @@ export function App({ data, commands, reset }: Props) {
             mode={data.mode}
             commands={commands}
             onEdit={(input) => open('edit', '', input)}
-            onSaved={(created) => {
-              open('jobs')
-              notify(t(created ? 'saved' : 'prompt.duplicate'))
-            }}
+            onSaved={finishProposal}
           />
         )}
         {!overview && page !== 'edit' && (
@@ -198,20 +200,26 @@ export function App({ data, commands, reset }: Props) {
         )}
         {overview && all.length > 0 && <Findings data={data} open={open} />}
         {page === 'edit' && (
-          <JobEditor
-            key={jobId}
-            job={job}
-            draft={draft}
-            mode={data.mode}
-            searchEnabled={data.searchEnabled}
-            onCancel={() => open('jobs')}
-            onSave={async (input) => {
-              if (job) await commands.saveJob(input, job.id)
-              else await commands.saveJob(input)
-              open('jobs')
-              notify(t('saved'))
-            }}
-          />
+          <Suspense fallback={<p role="status">{t(job ? 'editor.edit' : 'editor.new')}</p>}>
+            <JobEditor
+              key={jobId}
+              job={job}
+              draft={draft}
+              mode={data.mode}
+              searchEnabled={data.searchEnabled}
+              onCancel={() => open(draft ? 'overview' : 'jobs')}
+              onSave={async (input) => {
+                if (draft && !input.enabled) {
+                  const { created } = await commands.createPausedJob(input)
+                  return finishProposal(created)
+                }
+                if (job) await commands.saveJob(input, job.id)
+                else await commands.saveJob(input)
+                open('jobs')
+                notify(t('saved'))
+              }}
+            />
+          </Suspense>
         )}
         {page === 'results' && <Results data={data} jobId={jobId} onJob={setJobId} />}
         {page === 'history' && (
