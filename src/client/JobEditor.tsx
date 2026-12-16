@@ -298,12 +298,14 @@ const stepForError: Record<string, number> = {
 
 export function JobEditor({
   job,
+  draft,
   mode,
   searchEnabled,
   onSave,
   onCancel,
 }: {
   job?: Job
+  draft?: JobInput
   mode: Snapshot['mode']
   searchEnabled: boolean
   onSave: (input: JobInput) => Promise<void>
@@ -312,7 +314,7 @@ export function JobEditor({
   const { t, i18n } = useTranslation()
   const heading = useId()
   const form = useRef<HTMLFormElement>(null)
-  const [initial] = useState(() => job ?? newJob(i18n.language.startsWith('ro') ? 'ro' : 'en'))
+  const [initial] = useState(() => job ?? draft ?? newJob(i18n.language.startsWith('ro') ? 'ro' : 'en'))
   const [input, setInput] = useState<JobInput>(initial)
   const [step, setStep] = useState(0)
   const [saving, setSaving] = useState(false)

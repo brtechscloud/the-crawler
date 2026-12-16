@@ -11,7 +11,7 @@ import {
   Settings2,
   X,
 } from 'lucide-react'
-import type { Commands, Snapshot } from '../shared/types'
+import type { Commands, JobInput, Snapshot } from '../shared/types'
 import logo from '../../brand/logo.svg'
 import { Button } from './Button'
 import { Activity, Findings } from './Overview'
@@ -20,6 +20,7 @@ import { JobEditor } from './JobEditor'
 import { Results } from './Results'
 import { History } from './History'
 import { McpAccess } from './McpAccess'
+import { JobPrompt } from './JobPrompt'
 
 const sections = ['overview', 'jobs', 'results', 'history', 'archive'] as const
 type Page = (typeof sections)[number] | 'settings' | 'edit'
@@ -97,10 +98,12 @@ export function App({ data, commands, reset }: Props) {
   const { t } = useTranslation()
   const [page, setPage] = useState<Page>('overview')
   const [jobId, setJobId] = useState('')
+  const [draft, setDraft] = useState<JobInput>()
   const [notice, notify] = useState('')
   const job = data.jobs.find((j) => j.id === jobId)
   const all = data.jobs.filter((j) => !j.archived)
-  function open(target: Page, id = '') {
+  function open(target: Page, id = '', proposal?: JobInput) {
+    setDraft(proposal)
     setJobId(id)
     setPage(target)
     window.scrollTo(0, 0)
@@ -159,6 +162,17 @@ export function App({ data, commands, reset }: Props) {
       </header>
       <main className="wrap workspace">
         {overview && <Activity data={data} open={open} />}
+        {overview && (
+          <JobPrompt
+            mode={data.mode}
+            commands={commands}
+            onEdit={(input) => open('edit', '', input)}
+            onSaved={(created) => {
+              open('jobs')
+              notify(t(created ? 'saved' : 'prompt.duplicate'))
+            }}
+          />
+        )}
         {!overview && page !== 'edit' && (
           <div className="section-title">
             <h1>{t(page)}</h1>
@@ -187,6 +201,7 @@ export function App({ data, commands, reset }: Props) {
           <JobEditor
             key={jobId}
             job={job}
+            draft={draft}
             mode={data.mode}
             searchEnabled={data.searchEnabled}
             onCancel={() => open('jobs')}

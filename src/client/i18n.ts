@@ -4,6 +4,7 @@ import { editorEn, editorRo } from './editor-i18n'
 import { runsEn, runsRo } from './history-i18n'
 import { itemsEn, itemsRo } from './results-i18n'
 import { mcpEn, mcpRo } from './mcp-i18n'
+import { promptEn, promptRo } from './prompt-i18n'
 import type { Locale } from '../shared/types'
 
 const en = {
@@ -12,6 +13,7 @@ const en = {
   runs: runsEn,
   items: itemsEn,
   mcp: mcpEn,
+  prompt: promptEn,
   overview: 'Overview',
   jobs: 'Jobs',
   results: 'Results',
@@ -142,6 +144,7 @@ const ro = {
   runs: runsRo,
   items: itemsRo,
   mcp: mcpRo,
+  prompt: promptRo,
   overview: 'Prezentare',
   jobs: 'Joburi',
   results: 'Rezultate',

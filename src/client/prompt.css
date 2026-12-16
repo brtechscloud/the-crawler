@@ -1,0 +1,81 @@
+.job-prompt {
+  margin-bottom: 36px;
+  scroll-margin-block: 20px;
+}
+.prompt-title,
+.prompt-input,
+.prompt-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.prompt-title {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  row-gap: 2px;
+  margin-bottom: 12px;
+}
+.prompt-input {
+  background: white;
+  padding: 7px 8px 7px 17px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  color: var(--teal);
+}
+.prompt-input:focus-within {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px var(--mist);
+}
+.prompt-input input:not([type='checkbox']) {
+  flex: 1;
+  background: transparent;
+  border: none;
+  padding-inline: 2px;
+  font-size: 15px;
+  outline: none;
+}
+.prompt-preview {
+  padding: 20px 4px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.prompt-preview h3 {
+  font-size: 16px;
+}
+.prompt-preview dl {
+  margin-block: 12px;
+}
+.prompt-preview dl > div {
+  display: grid;
+  grid-template-columns: minmax(160px, 22%) 1fr;
+  gap: 12px;
+  padding-block: 6px;
+  border-top: 1px solid var(--line);
+}
+.prompt-preview dt {
+  color: var(--muted);
+}
+.prompt-actions {
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+@media (max-width: 640px) {
+  .job-prompt {
+    margin-bottom: 28px;
+  }
+  .prompt-input {
+    flex-wrap: wrap;
+    padding: 9px 10px;
+    gap: 6px;
+  }
+  .prompt-input input:not([type='checkbox']) {
+    font-size: 16px;
+  }
+  .prompt-input .primary {
+    width: 100%;
+  }
+  .prompt-preview dl > div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
