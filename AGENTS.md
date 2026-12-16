@@ -1,0 +1,18 @@
+# The Crawler
+
+This is a small, single-owner portfolio project. Keep the public demo useful without credentials. Make changes in focused commits with an English Conventional Commit subject and a body when the decision needs context. Update this file when ownership, trust boundaries or deployment choices change.
+
+## Responsibilities
+
+- `src/shared` owns the data contract, job validation, filtering, listing identity, localized formatting and export rules. Keep it independent of React, browser storage and Workers bindings.
+- `src/worker` owns live decisions. The Agent is the sole writer of the SQLite workspace. Scheduler callbacks and manual commands share one queue. Only the store runs SQL. Capture the job definition with each run and commit item changes with its final counts.
+- `src/client` renders snapshots and sends intentions. Never submit counts, status or identity as authoritative state. Refresh on reconnect without replaying commands.
+- Demo storage belongs to the visitor's browser. The local mock exercises the actual Agent with fixtures. Neither mode may call a billable service.
+
+## Invariants
+
+Archive pauses a schedule and preserves history. Restore stays paused. Deduplicate per job by canonical URL. A changed value updates the listing and leaves each historical observation intact. Validate URLs before navigation and treat page content and model output as untrusted. Keep the three-page limit and web search opt-in.
+
+## Working style
+
+Prefer a small function or a focused component to a new service layer. Reuse shared validation and formatting across modes. Keep English and Romanian UI keys paired. Follow the spacing, typography and color roles in `brand/tokens.md`. Run `npm run check` and the affected browser flow before publishing. Cover failure boundaries with focused tests and avoid duplicating assertions across layers.
