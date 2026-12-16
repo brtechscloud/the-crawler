@@ -4,6 +4,11 @@ dist/
 .cloudflare/
 .dev.vars*
 .env*
+*.pem
+*.key
+*.pfx
+secrets.json
+*.local.md
 worker-configuration.d.ts
 coverage/
 test-results/

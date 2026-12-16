@@ -15,12 +15,18 @@ Archive pauses a schedule and preserves history. Restore stays paused. Deduplica
 
 Keep page context separate from the numbered links supplied to Workers AI. Resolve URLs from observed links on the server. Close the browser before inference. A failed or partial live run must remain distinguishable from a successful empty result. Never write fixtures into live history.
 
+An explicit source bypasses discovery. In live mode with `SEARCH_ENABLED=true`, send only the topic to anonymous Mwmbl search and validate each returned URL. Never follow a search redirect, import search snippets or fall back to a metered provider. Keep demo and mock discovery offline.
+
 ## Working style
 
 Prefer a small function or a focused component to a new service layer. Reuse shared validation and formatting across modes. Keep English and Romanian UI keys paired. Follow the spacing, typography and color roles in `brand/tokens.md`. Run `npm run check` and the affected browser flow before publishing. Cover failure boundaries with focused tests and avoid duplicating assertions across layers.
 
 ## Private access and delivery
 
-The public root is a browser-only demo. All live requests, including the agent upgrade, go through the Worker under `/live`. The user chose GitHub OAuth after Zero Trust enrollment requested billing authorization. Use the immutable GitHub owner ID. Keep OAuth codes, tokens and session cookies out of source, logs and returned data. Development isolation is restricted to the loopback Vite server.
+The public root is a browser-only demo. All live requests, including the agent upgrade, go through the Worker under `/live`. Use the immutable GitHub owner ID and one exact OAuth callback on `LIVE_HOST`. Keep OAuth codes, tokens and cookies out of source, logs and agent messages. Development isolation is restricted to the loopback Vite server.
+
+Only the Worker can issue a session or revoke it. The Agent's expiry schedule is also the revocation record. Never expose session methods through `@callable()`. Check that sign-out closes a second tab when touching auth, routing or browser headers.
 
 Production deploys through GitHub Actions on `main` using Vite's generated Worker configuration in `dist/the_crawler/wrangler.json`. Keep the Cloudflare Vite plugin on v1 with Wrangler 4 until the build and deploy toolchains migrate together. Never supply secrets to pull requests. Preserve the SQLite class name and migrations on upgrades.
+
+Before a public release, review the staged diff and tracked files for secrets, run `npm audit`, check GitHub secret scanning alerts, and verify anonymous access to the demo and rejection by the private agent. Pin Actions by full commit SHA. Keep production credentials and private review reports outside the repository.
