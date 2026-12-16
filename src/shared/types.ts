@@ -1,0 +1,87 @@
+export type Locale = 'en' | 'ro'
+export type FieldType = 'text' | 'longtext' | 'number' | 'currency' | 'date' | 'boolean' | 'url' | 'enum'
+export type Value = string | number | boolean | null
+export interface Field {
+  key: string
+  label: string
+  type: FieldType
+  hint: string
+  visible: boolean
+  required: boolean
+  format: string
+  options: string[]
+}
+export interface Filter {
+  key: string
+  op: 'contains' | 'excludes' | 'eq' | 'gte' | 'lte'
+  value: string
+}
+export interface JobInput {
+  name: string
+  topic: string
+  instructions: string
+  language: Locale
+  urls: string[]
+  fields: Field[]
+  filters: Filter[]
+  template: string
+  templateType: 'markdown' | 'text'
+  intervalMinutes: number
+  enabled: boolean
+}
+export interface Job extends JobInput {
+  id: string
+  archived: boolean
+  createdAt: number
+  nextRun: number | null
+}
+export interface Candidate {
+  url: string
+  values: Record<string, Value>
+}
+export interface Listing extends Candidate {
+  id: string
+  jobId: string
+  firstSeen: number
+  lastSeen: number
+}
+export type RunStatus = 'queued' | 'running' | 'success' | 'partial' | 'failed'
+export interface Run {
+  id: string
+  jobId: string
+  trigger: 'manual' | 'scheduled'
+  status: RunStatus
+  startedAt: number
+  finishedAt: number | null
+  added: number
+  updated: number
+  found: number
+  pages: number
+  error: string | null
+}
+export interface RunItem extends Candidate {
+  kind: 'new' | 'updated' | 'unchanged'
+}
+export interface RunDetails {
+  fields: Field[]
+  items: RunItem[]
+}
+export interface Snapshot {
+  jobs: Job[]
+  listings: Listing[]
+  runs: Run[]
+  searchEnabled: boolean
+  mode: 'demo' | 'mock' | 'live'
+}
+export interface Commands {
+  saveJob(input: JobInput, id?: string): Promise<void>
+  archiveJob(id: string, archived: boolean): Promise<void>
+  setSchedule(id: string, enabled: boolean, intervalMinutes: number): Promise<void>
+  runNow(id: string): Promise<string>
+  runDetails(id: string): Promise<RunDetails>
+}
+export interface CrawlResult {
+  items: Candidate[]
+  pages: number
+  error: string | null
+}
