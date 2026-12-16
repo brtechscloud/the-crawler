@@ -10,8 +10,8 @@ export default defineConfig({
     channel: process.platform === 'win32' ? 'chrome' : undefined,
   },
   webServer: {
-    command: 'npm run dev -- --port 5183 --strictPort',
+    command: 'npm run dev -- --mode e2e --port 5183 --strictPort',
     url: 'http://127.0.0.1:5183',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
   },
 })
