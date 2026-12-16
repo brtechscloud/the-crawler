@@ -11,10 +11,8 @@ export default {
     if (pathname === '/agents' || pathname.startsWith('/agents/')) return missing()
     if (pathname !== '/live' && !pathname.startsWith('/live/')) return env.ASSETS.fetch(request)
 
-    if (!local) {
-      const denied = await authorize(request, env)
-      if (denied) return denied
-    }
+    const auth = local ? null : await authorize(request, env)
+    if (auth instanceof Response) return auth
     if (pathname === '/live' || pathname === '/live/') {
       const page = await env.ASSETS.fetch(request)
       const headers = new Headers(page.headers)
@@ -23,6 +21,11 @@ export default {
     }
     if (pathname !== '/live/agents/crawler-agent/main') return missing()
     if (request.headers.get('Origin') !== origin) return new Response('Forbidden', { status: 403 })
-    return (await routeAgentRequest(request, env, { prefix: 'live/agents' })) ?? missing()
+    if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return missing()
+    const upgrade = new Request(request)
+    upgrade.headers.delete('Cookie')
+    upgrade.headers.delete('X-Crawler-Session')
+    if (auth) upgrade.headers.set('X-Crawler-Session', auth.sessionId)
+    return (await routeAgentRequest(upgrade, env, { prefix: 'live/agents' })) ?? missing()
   },
 } satisfies ExportedHandler<Env>

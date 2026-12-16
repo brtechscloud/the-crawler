@@ -20,6 +20,39 @@ export class CrawlerAgent extends Agent<Env, State> implements Commands {
     return this.env.SEARCH_ENABLED === 'true'
   }
 
+  // Only the Worker can call these session methods. The expiry schedule doubles
+  // as the revocable record, so logout survives hibernation and reconnects.
+  async startSession(expires: number) {
+    const schedule = await this.schedule(new Date(expires * 1000), 'expireSession')
+    return schedule.id
+  }
+
+  override async onConnect(connection: Connection, { request }: { request: Request }) {
+    if (import.meta.env.DEV) return
+    const id = request.headers.get('X-Crawler-Session')
+    const expiry = id && (await this.getScheduleById(id))
+    if (!expiry || expiry.callback !== 'expireSession' || expiry.time * 1000 <= Date.now()) {
+      connection.close(4001, 'Session ended')
+      return
+    }
+    connection.setState({ sessionId: id })
+  }
+
+  async revokeSession(id: string) {
+    await this.cancelSchedule(id)
+    this.closeSession(id)
+  }
+
+  async expireSession(_payload: unknown, schedule: Schedule) {
+    this.closeSession(schedule.id)
+  }
+
+  private closeSession(id: string) {
+    for (const socket of this.getConnections<{ sessionId: string }>()) {
+      if (socket.state?.sessionId === id) socket.close(4001, 'Session ended')
+    }
+  }
+
   override validateStateChange(_next: State, source: Connection | 'server') {
     if (source !== 'server') throw new Error('readOnly')
   }

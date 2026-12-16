@@ -1,3 +1,4 @@
+import { getAgentByName } from 'agents'
 import { base64url, jwtVerify, SignJWT } from 'jose'
 
 const pending = '__Host-crawler-oauth'
@@ -82,7 +83,7 @@ async function owner(env: Env, code: string, verifier: string, callback: string)
   return Number.isSafeInteger(id) && String(id) === env.GITHUB_OWNER_ID
 }
 
-export async function authorize(request: Request, env: Env): Promise<Response | null> {
+export async function authorize(request: Request, env: Env): Promise<Response | { sessionId: string }> {
   const { origin, pathname, searchParams } = new URL(request.url)
   if (
     origin !== 'https://' + env.LIVE_HOST ||
@@ -94,11 +95,6 @@ export async function authorize(request: Request, env: Env): Promise<Response | 
   const upgrade = request.headers.has('Upgrade')
   if ((upgrade || request.method !== 'GET') && request.headers.get('Origin') !== origin)
     return reply(403, 'Forbidden')
-
-  if (pathname === '/live/logout') {
-    if (request.method !== 'POST') return reply(405, 'Use POST to sign out')
-    return cookie(cookie(reply(303, null, '/'), session), pending)
-  }
 
   // Bind signatures to this application and host. Each cookie has a distinct JWT audience.
   const material = await hash(
@@ -150,15 +146,29 @@ export async function authorize(request: Request, env: Env): Promise<Response | 
       const message = error instanceof GitHubError ? error.message : 'GitHub sign-in unavailable.'
       return cookie(reply(502, message + ' Return to /live to retry.'), pending)
     }
+    const expires = Math.floor(Date.now() / 1000) + sessionSeconds
+    const agent = await getAgentByName(env.CrawlerAgent, 'main')
+    const id = await agent.startSession(expires)
     const token = await new SignJWT()
       .setProtectedHeader({ alg: 'HS256' })
       .setSubject(env.GITHUB_OWNER_ID)
       .setAudience(session)
-      .setExpirationTime(sessionSeconds + 's')
+      .setJti(id)
+      .setExpirationTime(expires)
       .sign(key)
     return cookie(cookie(reply(303, null, '/live'), pending), session, token, sessionSeconds)
   }
-  if ((await read(request, session, key))?.sub === env.GITHUB_OWNER_ID) return null
+  const claims = await read(request, session, key)
+  const id = claims?.sub === env.GITHUB_OWNER_ID ? claims.jti : undefined
+  if (pathname === '/live/logout') {
+    if (request.method !== 'POST') return reply(405, 'Use POST to sign out')
+    if (id) {
+      const agent = await getAgentByName(env.CrawlerAgent, 'main')
+      await agent.revokeSession(id)
+    }
+    return cookie(cookie(reply(303, null, '/'), session), pending)
+  }
+  if (id) return { sessionId: id }
   if (!upgrade && request.method === 'GET' && (pathname === '/live' || pathname === '/live/'))
     return reply(303, null, '/live/login')
   return reply(401, 'Sign in at /live')
