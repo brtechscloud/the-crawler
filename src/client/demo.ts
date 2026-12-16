@@ -1,6 +1,9 @@
 import { mockCrawl, sampleJobs } from '../shared/fixtures'
+import { matchingJob } from '../shared/job-proposal'
 import { classify, filterCandidates, ready, validateJob } from '../shared/model'
+import { previewPrompt } from '../shared/prompt'
 import type { Commands, Job, JobInput, Run, RunDetails, Snapshot } from '../shared/types'
+import { browserModel } from './browser-model'
 
 const storageKey = 'the-crawler:demo:v1'
 const minute = 60_000
@@ -244,6 +247,14 @@ export function createDemo() {
   }
 
   const commands: Commands = {
+    async previewPrompt(text, language) {
+      return previewPrompt(text, language, true, { source: 'device', run: browserModel })
+    },
+    async createPausedJob(input) {
+      const match = matchingJob(data.view.jobs, input)
+      if (!match) save({ ...input, enabled: false })
+      return { created: !match }
+    },
     async saveJob(input, id) {
       save(input, id)
     },

@@ -3,7 +3,9 @@ import { mockCrawl } from '../shared/fixtures'
 import { matchingJob } from '../shared/job-proposal'
 import { mcpClients, type McpClient } from '../shared/mcp'
 import { filterCandidates, ready, validateJob } from '../shared/model'
-import type { Commands, Job, JobInput, Run, RunDetails, Snapshot } from '../shared/types'
+import { previewPrompt } from '../shared/prompt'
+import type { Commands, Job, JobInput, Locale, Run, RunDetails, Snapshot } from '../shared/types'
+import { propose } from './prompt-model'
 import { crawl } from './crawl'
 import { CrawlerStore } from './storage'
 
@@ -187,6 +189,16 @@ export class CrawlerAgent extends Agent<Env, State> implements Commands {
       .map(({ job }) => summary(job))
   }
 
+  @callable()
+  async previewPrompt(text: string, language: Locale) {
+    if (this.env.MODE !== 'live') return previewPrompt(text, language, this.searchEnabled)
+    return previewPrompt(text, language, this.searchEnabled, {
+      source: 'cloud',
+      run: (text, language) => propose(this.env.AI, text, language),
+    })
+  }
+
+  @callable()
   async createPausedJob(input: JobInput) {
     const job = this.jobFrom({ ...input, enabled: false })
     // Lookup and insert stay in one synchronous Durable Object turn.

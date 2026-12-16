@@ -76,7 +76,14 @@ export interface Snapshot {
   searchEnabled: boolean
   mode: 'demo' | 'mock' | 'live'
 }
+export interface PromptPreview {
+  job: JobInput
+  ready: boolean
+  source: 'rules' | 'device' | 'cloud'
+}
 export interface Commands {
+  previewPrompt(text: string, language: Locale): Promise<PromptPreview>
+  createPausedJob(input: JobInput): Promise<{ created: boolean }>
   setMcpKey?(client: McpClient, digest: string | null): Promise<number | null>
   saveJob(input: JobInput, id?: string): Promise<void>
   archiveJob(id: string, archived: boolean): Promise<void>
