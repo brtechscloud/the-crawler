@@ -1,0 +1,21 @@
+import { expect, test } from '@playwright/test'
+
+test('a revised prompt needs a fresh preview and explicit save', async ({ page }) => {
+  await page.goto('/live')
+  const prompt = page.getByRole('textbox', { name: 'What do you want to track?' })
+  const save = page.getByRole('button', { name: 'Save job' })
+  const schedule = page.getByRole('switch', { name: 'Used cameras' })
+  await prompt.fill('Used cameras under $500 every 2 hours')
+  await prompt.press('Enter')
+  await expect(save).toBeVisible()
+  await expect(schedule).toHaveCount(0)
+  await prompt.fill('Used cameras under $450 every 6 hours')
+  await expect(save).toHaveCount(0)
+  await prompt.press('Enter')
+  await expect(page.getByText('Price at most 450 USD')).toBeVisible()
+  await save.click()
+  await expect(schedule).toBeVisible()
+  await expect(schedule).not.toBeChecked()
+  await page.reload()
+  await expect(schedule).toBeVisible()
+})
