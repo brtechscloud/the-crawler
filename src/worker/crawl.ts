@@ -71,7 +71,12 @@ async function render(page: Page, target: string): Promise<Evidence[]> {
     for (const link of root.querySelectorAll<HTMLAnchorElement>('a[href]')) {
       if (links.length >= 80) break
       if (link.closest('body > header,nav,footer,aside') || !link.getClientRects().length) continue
-      const label = link.innerText.trim() || link.title || link.getAttribute('aria-label')
+      const visible = link.innerText.trim()
+      // Cards often truncate a title visually but keep the full text on the link.
+      const label =
+        visible && !/(…|\.\.\.)$/.test(visible)
+          ? visible
+          : link.title || link.getAttribute('aria-label') || visible
       if (!label?.trim() || link.href.length > 2048) continue
       const card = link.closest<HTMLElement>(
         'article,li,tr,[role="listitem"],[itemprop="itemListElement"],.card,.listing,.product',
