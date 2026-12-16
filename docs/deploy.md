@@ -18,6 +18,7 @@ Use your own fork, Cloudflare account and GitHub OAuth app. The [workflow](../.g
 
 ### Cost and privacy
 
+- Only an explicit **Preview** in live mode sends prompt text to [Workers AI](https://developers.cloudflare.com/workers-ai/features/json-mode/). This uses the account's AI allowance. Source URLs are separated first. Preview makes no search or browser requests. Keep secrets out of prompts. If the model fails, check the rule-based proposal before saving.
 - The demo and `npm run dev` use fixtures. For real bindings locally, run `npx wrangler login` and `npm run dev:live`. To test topic discovery, set `SEARCH_ENABLED=true` in the shell first. Keep both dev servers on loopback because local sign-in is bypassed.
 - Without URLs, only the topic goes to [Mwmbl](https://developer.mwmbl.org/). Anonymous access has a shared per-IP limit of 1,000 requests per month and one per second. The app has no paid search fallback. Use public topics and sources you may monitor.
 - Up to three public HTTPS pages are rendered. Workers AI sees the job instructions, fields and page evidence. A run considers up to 30 links and 15 matches per page, with no pagination. Check extracted facts against the source. Blocks and quotas can produce partial or failed runs.
@@ -36,6 +37,7 @@ Folosește propriul fork, contul tău Cloudflare și o aplicație GitHub OAuth d
 
 ### Costuri și confidențialitate
 
+- În modul live, doar apăsarea butonului **Previzualizare** trimite textul cererii către [Workers AI](https://developers.cloudflare.com/workers-ai/features/json-mode/) și consumă din cota AI. Aplicația separă mai întâi URL-urile sursă. Previzualizarea nu face căutări și nu deschide pagini. Evită datele secrete. Dacă modelul e indisponibil, verifică propunerea obținută prin reguli înainte să o salvezi.
 - Demo-ul și `npm run dev` folosesc date simulate. Pentru servicii reale local, rulează `npx wrangler login`, apoi `npm run dev:live`. Pentru căutare după subiect, setează întâi `SEARCH_ENABLED=true` în terminal. Păstrează serverul accesibil doar local, deoarece în dezvoltare autentificarea este ocolită pe adresa locală.
 - Fără URL, [Mwmbl](https://developer.mwmbl.org/) primește doar subiectul. Limita anonimă este de 1.000 de căutări lunar și o cerere pe secundă, împărțite pe IP. La epuizarea cotei, căutarea se oprește. Folosește subiecte publice și surse pe care ai permisiunea să le urmărești.
 - Agentul deschide până la trei pagini HTTPS publice. Workers AI primește instrucțiunile, câmpurile și conținutul selectat. Limita este de 30 de linkuri și 15 rezultate pe pagină, fără paginare. Verifică informațiile la sursă. Blocajele și cotele pot genera rulări parțiale sau eșuate.

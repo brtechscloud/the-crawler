@@ -6,7 +6,9 @@
 
 Urmărește un subiect sau o pagină de anunțuri la intervalul ales. Vezi ofertele noi, schimbările de preț și istoricul fiecărui rezultat.
 
-**Încearcă în 30 de secunde.** Deschide [demo-ul](https://crawler.brtechs.ro/), alege **RO** și apasă **Rulează acum** lângă **Bucharest apartments**. În **Istoric** vei vedea un anunț nou și o schimbare de preț. Repetă rularea ca să verifici deduplicarea. Demo-ul folosește date de exemplu în browserul tău.
+**Încearcă în 30 de secunde.** În [demo](https://crawler.brtechs.ro/), alege **RO** și scrie *Chirii în Cluj până la 600 € la 6 ore*. Apasă **Previzualizare**, verifică filtrul și salvează. Jobul rămâne în pauză. Apasă **Rulează acum** pentru a vedea rezultate simulate.
+
+În demo, textul rămâne în browser. Aplicația folosește un model AI deja disponibil pe dispozitiv sau reguli locale. Spațiul privat folosește Workers AI. Ambele verifică propunerea la fel ca [integrarea cu Codex și Claude Code](docs/mcp.md#creează-un-job-dintr-un-prompt).
 
 ![Cronologia rulărilor și comenzile de monitorizare](docs/prezentare.png)
 

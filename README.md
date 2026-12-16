@@ -6,7 +6,9 @@
 
 Track a topic or a listing page on a schedule. See new offers, price changes and the history behind each result.
 
-**Try it in 30 seconds.** In the [demo](https://crawler.brtechs.ro/), click **Run now** next to **Bucharest apartments**. Open **History** to see a new listing and a price change. Run again to check for duplicates. The demo uses sample data in your browser.
+**Try it in 30 seconds.** In the [demo](https://crawler.brtechs.ro/), enter *Used cameras under $500 every 2 hours*. Select **Preview**, check the filter and save. The job starts paused. Click **Run now** to see sample listings.
+
+The demo keeps your prompt in the browser. It uses an already available on-device model or local rules. The private workspace uses Workers AI. Both share the same preview checks as [Codex and Claude Code](docs/mcp.md).
 
 ![The Crawler timeline and job controls](docs/overview.png)
 

@@ -29,6 +29,8 @@ The separate `/mcp` route checks a workspace-bound bearer key on every request. 
 
 MCP may preview, list job summaries and create paused jobs. Reuse shared validation. Let the Agent decide whether a retry matches an existing job and preserve its schedule. Never give tools a workspace snapshot, listing data, run access or scheduling authority.
 
+The homepage calls the same preview function as MCP without sending bearer keys to a browser. Keep source URLs under user control. Never accept model-supplied URLs, IDs or activation flags. Preview must not write, search or schedule. Saving is a separate user action. The demo may use a browser model only when already available, with offline rules as fallback. Only explicit previews in the private live workspace may use Workers AI.
+
 Only the Worker can issue a session or revoke it. The Agent's expiry schedule is also the revocation record. Never expose session methods through `@callable()`. Check that sign-out closes a second tab when touching auth, routing or browser headers.
 
 Production deploys through GitHub Actions on `main` using Vite's generated Worker configuration in `dist/the_crawler/wrangler.json`. Keep the Cloudflare Vite plugin on v1 with Wrangler 4 until the build and deploy toolchains migrate together. Never supply secrets to pull requests. Preserve the SQLite class name and migrations on upgrades.
