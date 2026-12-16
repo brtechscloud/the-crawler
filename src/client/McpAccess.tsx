@@ -9,11 +9,12 @@ type SetKey = NonNullable<Commands['setMcpKey']>
 function ClientKey({ client, expires, save }: { client: McpClient; expires?: number; save: SetKey }) {
   const { t, i18n } = useTranslation()
   const name = client === 'codex' ? 'Codex' : 'Claude Code'
-  const [key, setKey] = useState('')
+  const [issued, setIssued] = useState<{ token: string; expiresAt: number }>()
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState('')
   const active = expires && expires > Date.now()
+  const key = issued && issued.expiresAt === expires ? issued.token : ''
   async function changeAccess() {
     if (active && !confirm(t('mcp.confirm', { client: name }))) return
     setBusy(true)
@@ -21,8 +22,8 @@ function ClientKey({ client, expires, save }: { client: McpClient; expires?: num
     setError('')
     try {
       const token = active ? '' : newMcpToken()
-      await save(client, token ? await fingerprint(token) : null)
-      setKey(token)
+      const expiresAt = await save(client, token ? await fingerprint(token) : null)
+      setIssued(expiresAt ? { token, expiresAt } : undefined)
     } catch {
       setError(t('mcp.failed'))
     } finally {
@@ -68,7 +69,7 @@ function ClientKey({ client, expires, save }: { client: McpClient; expires?: num
           />
           <div className="flex gap-2">
             <Button onClick={copy}>{t(copied ? 'mcp.copied' : 'mcp.copy')}</Button>
-            <Button onClick={() => setKey('')}>{t('mcp.done')}</Button>
+            <Button onClick={() => setIssued(undefined)}>{t('mcp.done')}</Button>
           </div>
         </div>
       )}

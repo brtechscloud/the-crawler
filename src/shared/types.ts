@@ -77,7 +77,7 @@ export interface Snapshot {
   mode: 'demo' | 'mock' | 'live'
 }
 export interface Commands {
-  setMcpKey?(client: McpClient, digest: string | null): Promise<void>
+  setMcpKey?(client: McpClient, digest: string | null): Promise<number | null>
   saveJob(input: JobInput, id?: string): Promise<void>
   archiveJob(id: string, archived: boolean): Promise<void>
   setSchedule(id: string, enabled: boolean, intervalMinutes: number): Promise<void>

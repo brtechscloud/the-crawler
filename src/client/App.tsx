@@ -68,9 +68,7 @@ function Settings({ data, reset, commands }: Props) {
           {t(!data.searchEnabled ? 'disabled' : data.mode === 'live' ? 'enabled' : 'simulated')}
         </span>
       </div>
-      {data.mcpKeys && commands.setMcpKey && (
-        <McpAccess keys={data.mcpKeys} save={commands.setMcpKey} />
-      )}
+      {data.mcpKeys && commands.setMcpKey && <McpAccess keys={data.mcpKeys} save={commands.setMcpKey} />}
       {reset && (
         <div>
           <Button

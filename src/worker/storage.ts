@@ -51,11 +51,12 @@ export class CrawlerStore {
   setMcpKey(client: McpClient, workspace: string, digest: string | null) {
     if (digest === null) {
       void this.sql`DELETE FROM crawler_mcp_keys WHERE client = ${client} AND workspace = ${workspace}`
-      return
+      return null
     }
     const expiresAt = Date.now() + 30 * 86400_000
     void this.sql`INSERT OR REPLACE INTO crawler_mcp_keys (client, workspace, digest, expiresAt)
       VALUES (${client}, ${workspace}, ${digest}, ${expiresAt})`
+    return expiresAt
   }
 
   acceptsMcpKey(workspace: string, digest: string) {

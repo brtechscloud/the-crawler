@@ -36,8 +36,9 @@ export class CrawlerAgent extends Agent<Env, State> implements Commands {
       (digest !== null && (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest)))
     )
       throw new Error('invalidInput')
-    this.store.setMcpKey(client, this.workspace, digest)
+    const expiresAt = this.store.setMcpKey(client, this.workspace, digest)
     this.changed()
+    return expiresAt
   }
 
   async acceptsMcpKey(digest: string) {

@@ -1,7 +1,7 @@
 export const mcpEn = {
   title: 'Connect Codex or Claude',
   scope:
-    'MCP clients can list jobs, preview changes and create paused jobs. They cannot run crawls or read results.',
+    'MCP clients can list jobs, preview a proposal and create paused jobs. They cannot run crawls or read results.',
   setup: 'Setup guide',
   issue: 'Create key',
   revoke: 'Revoke',
