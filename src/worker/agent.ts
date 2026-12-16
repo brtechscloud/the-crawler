@@ -55,11 +55,15 @@ export class CrawlerAgent extends Agent<Env, State> implements Commands {
     return schedule.id
   }
 
+  async sessionActive(id: string) {
+    const expiry = await this.getScheduleById(id)
+    return expiry?.callback === 'expireSession' && expiry.time * 1000 > Date.now()
+  }
+
   override async onConnect(connection: Connection, { request }: { request: Request }) {
     if (import.meta.env.DEV) return
     const id = request.headers.get('X-Crawler-Session')
-    const expiry = id && (await this.getScheduleById(id))
-    if (!expiry || expiry.callback !== 'expireSession' || expiry.time * 1000 <= Date.now()) {
+    if (!id || !(await this.sessionActive(id))) {
       connection.close(4001, 'Session ended')
       return
     }

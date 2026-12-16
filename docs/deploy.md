@@ -16,6 +16,10 @@ Use your own fork, Cloudflare account and GitHub OAuth app. The [workflow](../.g
 | Optional variable | `SEARCH_ENABLED=true` to allow topic-only runs. Omit it for direct URLs only. |
 | Secrets | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` (Workers Scripts write access on the target account), `OAUTH_CLIENT_SECRET` |
 
+### Optional SEO monitor
+
+The private dashboard reads `GET /live/seo` only when the owner opens the monitor. It shows an unavailable state until a private reporting Worker is approved and connected through a Cloudflare service binding named `SEO`. The binding is intentionally absent from the default configuration. It must accept `GET https://seo.internal/v1/report` and return [the version 1 contract](../src/shared/seo.ts). No browser cookies or request parameters are forwarded. Local development and the public demo never access this service.
+
 ### Cost and privacy
 
 - Only an explicit **Preview** in live mode sends prompt text to [Workers AI](https://developers.cloudflare.com/workers-ai/features/json-mode/). This uses the account's AI allowance. Source URLs are separated first. Preview makes no search or browser requests. Keep secrets out of prompts. If the model fails, check the rule-based proposal before saving.
@@ -34,6 +38,10 @@ Folosește propriul fork, contul tău Cloudflare și o aplicație GitHub OAuth d
 3. **Configurează GitHub Actions** în fork, la **Settings → Secrets and variables → Actions**. Folosește variabilele și secretele din tabelul de mai sus. `LIVE_HOST` conține doar domeniul, fără protocol sau cale. Activează `SEARCH_ENABLED=true` dacă vrei căutare după subiect. Păstrează credențialele în secretele GitHub, în afara conversației și a fișierelor din proiect.
 4. **Publică.** Activează Actions și rulează **Verify and deploy** pe `main`. Pentru un [domeniu personalizat](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/), atașează-l din panoul Worker-ului, actualizează cele două adrese OAuth și `LIVE_HOST`, apoi repetă publicarea.
 5. **Verifică.** Într-o fereastră privată, `/` afișează demo-ul, `/live` cere autentificare GitHub, iar agentul refuză accesul anonim. Conectează-te cu profilul proprietarului. Rulează un job manual și verifică istoricul după reîncărcare. La deconectare, a doua filă trebuie să revină la demo.
+
+### Monitor SEO opțional
+
+Panoul privat cere raportul prin `GET /live/seo` doar când proprietarul deschide monitorul. Raportul rămâne indisponibil până la aprobarea și conectarea unui Worker privat printr-o legătură Cloudflare de tip serviciu numită `SEO`. Configurația implicită omite această legătură. Serviciul trebuie să accepte `GET https://seo.internal/v1/report` și să întoarcă datele în [formatul versiunii 1](../src/shared/seo.ts). Cererea internă nu include cookie-uri sau parametri din browser. Serverul local și demo-ul public nu accesează acest serviciu.
 
 ### Costuri și confidențialitate
 

@@ -1,6 +1,7 @@
 import { routeAgentRequest } from 'agents'
 import { authorize } from './auth'
 import { handleMcp } from './mcp/handler'
+import { readSeoReport } from './seo'
 
 export { CrawlerAgent } from './agent'
 
@@ -16,6 +17,7 @@ export default {
 
     const auth = local ? null : await authorize(request, env)
     if (auth instanceof Response) return auth
+    if (pathname === '/live/seo') return readSeoReport(request, env, auth?.sessionId)
     if (pathname === '/live' || pathname === '/live/') {
       const page = await env.ASSETS.fetch(request)
       const headers = new Headers(page.headers)
