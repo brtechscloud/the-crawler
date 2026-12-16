@@ -29,7 +29,6 @@ export const editorEn = {
   removeSource: 'Remove source',
   urlsHint:
     'Add up to three public HTTPS pages. Use {query} in the path or query string to insert your topic.',
-  discovery: 'Leave URLs blank to find pages using your topic.',
   needsSource: 'Web search is off. Save a draft or add a URL to enable runs.',
   filterHeading: 'Matching rules',
   filterHint:
@@ -136,7 +135,6 @@ export const editorRo: typeof editorEn = {
   removeSource: 'Elimină sursa',
   urlsHint:
     'Adaugă până la trei pagini HTTPS publice. Folosește {query} în cale sau în parametrii URL pentru a insera subiectul.',
-  discovery: 'Lasă URL-urile necompletate pentru a căuta pagini după subiect.',
   needsSource: 'Căutarea web e oprită. Salvează o schiță sau adaugă un URL pentru a putea rula jobul.',
   filterHeading: 'Reguli de selecție',
   filterHint:

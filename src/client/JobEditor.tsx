@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { TemplateMarkdown } from './TemplateMarkdown'
 import { IconButton } from './Button'
 import { FilterEditor } from './FilterEditor'
+import { DiscoveryNotice } from './DiscoveryNotice'
 import { Fields } from './Fields'
 import { AlertCircle, ArrowLeft, ArrowRight, Check, Link2, Plus, X } from 'lucide-react'
-import type { FieldType, Job, JobInput, Locale, Value } from '../shared/types'
+import type { FieldType, Job, JobInput, Locale, Snapshot, Value } from '../shared/types'
 import { newJob, ready, validateJob } from '../shared/model'
 import { renderTemplate } from '../shared/output'
 import './editor.css'
@@ -114,8 +115,8 @@ function Sources({ input, update, searchEnabled }: SectionProps & { searchEnable
             </button>
           )}
         </div>
-        {!urls.some((url) => url.trim()) && (
-          <p className="je-hint">{t(searchEnabled ? 'editor.discovery' : 'editor.needsSource')}</p>
+        {!searchEnabled && !urls.some((url) => url.trim()) && (
+          <p className="je-hint">{t('editor.needsSource')}</p>
         )}
       </section>
       <section className="je-panel">
@@ -297,11 +298,13 @@ const stepForError: Record<string, number> = {
 
 export function JobEditor({
   job,
+  mode,
   searchEnabled,
   onSave,
   onCancel,
 }: {
   job?: Job
+  mode: Snapshot['mode']
   searchEnabled: boolean
   onSave: (input: JobInput) => Promise<void>
   onCancel: () => void
@@ -397,6 +400,7 @@ export function JobEditor({
         {step === 3 && (
           <Schedule input={input} update={update} available={available} searchEnabled={searchEnabled} />
         )}
+        {searchEnabled && !clean.urls.length && <DiscoveryNotice mode={mode} />}
         <div className="je-footer">
           {step > 0 && (
             <button type="button" className="btn" onClick={() => go(step - 1)}>

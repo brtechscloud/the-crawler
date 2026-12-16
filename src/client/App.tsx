@@ -63,7 +63,9 @@ function Settings({ data, reset }: { data: Snapshot; reset?: () => void }) {
       </div>
       <div>
         {t('web')}
-        <span>{t(data.mode === 'demo' ? 'demo' : data.searchEnabled ? 'enabled' : 'disabled')}</span>
+        <span>
+          {t(!data.searchEnabled ? 'disabled' : data.mode === 'live' ? 'enabled' : 'simulated')}
+        </span>
       </div>
       {reset && (
         <div>
@@ -183,6 +185,7 @@ export function App({ data, commands, reset }: Props) {
           <JobEditor
             key={jobId}
             job={job}
+            mode={data.mode}
             searchEnabled={data.searchEnabled}
             onCancel={() => open('jobs')}
             onSave={async (input) => {

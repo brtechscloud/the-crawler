@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Archive,
@@ -20,6 +20,7 @@ import {
 import type { Commands, Job, Snapshot } from '../shared/types'
 import { ready } from '../shared/model'
 import { Button } from './Button'
+import { DiscoveryNotice } from './DiscoveryNotice'
 import { useTime } from './time'
 
 interface Props {
@@ -29,7 +30,14 @@ interface Props {
   open: (page: 'results' | 'history' | 'edit', id: string) => void
   notify: (message: string) => void
 }
-function JobRow({ job, data, commands, open, notify }: Omit<Props, 'view'> & { job: Job }) {
+function JobRow({
+  job,
+  data,
+  commands,
+  open,
+  notify,
+  noticeId,
+}: Omit<Props, 'view'> & { job: Job; noticeId?: string }) {
   const { t } = useTranslation()
   const { stamp } = useTime()
   const [waiting, setWaiting] = useState(false)
@@ -86,6 +94,7 @@ function JobRow({ job, data, commands, open, notify }: Omit<Props, 'view'> & { j
         <span>
           <strong>{job.name}</strong>
           <small>
+            {noticeId && data.mode === 'live' && 'Mwmbl · '}
             {host || job.topic}
             {job.urls.length > 1 ? ' +' + (job.urls.length - 1) : ''}
           </small>
@@ -98,6 +107,7 @@ function JobRow({ job, data, commands, open, notify }: Omit<Props, 'view'> & { j
             type="button"
             role="switch"
             aria-checked={job.enabled}
+            aria-describedby={noticeId}
             disabled={!available || waiting}
             aria-label={t(job.enabled ? 'pause' : 'resume') + ' · ' + job.name}
             title={available ? t(job.enabled ? 'pause' : 'resume') : t('errors.jobNotReady')}
@@ -137,6 +147,7 @@ function JobRow({ job, data, commands, open, notify }: Omit<Props, 'view'> & { j
         ) : (
           <Button
             disabled={active || !available || waiting}
+            aria-describedby={noticeId}
             title={!available ? t('errors.jobNotReady') : ''}
             onClick={() => action(() => commands.runNow(job.id))}
           >
@@ -190,12 +201,15 @@ function JobRow({ job, data, commands, open, notify }: Omit<Props, 'view'> & { j
 
 export function Jobs({ view, ...props }: Props) {
   const { t } = useTranslation()
+  const noticeId = useId()
   const [search, setSearch] = useState('')
   const all = props.data.jobs.filter((j) => j.archived === (view === 'archive'))
   const filtered = all.filter((job) =>
     [job.name, job.topic, ...job.urls].join(' ').toLowerCase().includes(search.toLowerCase()),
   )
   const rows = view === 'overview' ? filtered.slice(0, 5) : filtered
+  const discovery =
+    view !== 'archive' && props.data.searchEnabled && rows.some((job) => !job.urls.length)
   return (
     <>
       {view !== 'overview' && all.length > 0 && (
@@ -210,10 +224,20 @@ export function Jobs({ view, ...props }: Props) {
           />
         </label>
       )}
+      {discovery && (
+        <div className="mb-3">
+          <DiscoveryNotice id={noticeId} mode={props.data.mode} />
+        </div>
+      )}
       {rows.length ? (
         <ul className="job-list">
           {rows.map((job) => (
-            <JobRow key={job.id} {...props} job={job} />
+            <JobRow
+              key={job.id}
+              {...props}
+              job={job}
+              noticeId={discovery && !job.urls.length ? noticeId : undefined}
+            />
           ))}
         </ul>
       ) : (
