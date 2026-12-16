@@ -3,6 +3,7 @@ import { initReactI18next } from 'react-i18next'
 import { editorEn, editorRo } from './editor-i18n'
 import { runsEn, runsRo } from './history-i18n'
 import { itemsEn, itemsRo } from './results-i18n'
+import { mcpEn, mcpRo } from './mcp-i18n'
 import type { Locale } from '../shared/types'
 
 const en = {
@@ -10,6 +11,7 @@ const en = {
   editor: editorEn,
   runs: runsEn,
   items: itemsEn,
+  mcp: mcpEn,
   overview: 'Overview',
   jobs: 'Jobs',
   results: 'Results',
@@ -139,6 +141,7 @@ const ro = {
   editor: editorRo,
   runs: runsRo,
   items: itemsRo,
+  mcp: mcpRo,
   overview: 'Prezentare',
   jobs: 'Joburi',
   results: 'Rezultate',

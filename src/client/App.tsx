@@ -19,6 +19,7 @@ import { Jobs } from './Jobs'
 import { JobEditor } from './JobEditor'
 import { Results } from './Results'
 import { History } from './History'
+import { McpAccess } from './McpAccess'
 
 const sections = ['overview', 'jobs', 'results', 'history', 'archive'] as const
 type Page = (typeof sections)[number] | 'settings' | 'edit'
@@ -45,7 +46,7 @@ function Language() {
   )
 }
 
-function Settings({ data, reset }: { data: Snapshot; reset?: () => void }) {
+function Settings({ data, reset, commands }: Props) {
   const { t } = useTranslation()
   return (
     <section className="preferences">
@@ -67,6 +68,9 @@ function Settings({ data, reset }: { data: Snapshot; reset?: () => void }) {
           {t(!data.searchEnabled ? 'disabled' : data.mode === 'live' ? 'enabled' : 'simulated')}
         </span>
       </div>
+      {data.mcpKeys && commands.setMcpKey && (
+        <McpAccess keys={data.mcpKeys} save={commands.setMcpKey} />
+      )}
       {reset && (
         <div>
           <Button
@@ -203,6 +207,7 @@ export function App({ data, commands, reset }: Props) {
         {page === 'settings' && (
           <Settings
             data={data}
+            commands={commands}
             reset={
               reset &&
               (() => {
