@@ -2,23 +2,28 @@
 
 # The Crawler
 
-[**Încearcă demo-ul**](https://crawler.brtechs.ro/) · [English](README.md) · [Pornire locală](#pornire-locală) · [Publicare pe Cloudflare](docs/deploy.md#publicare-pe-cloudflare) · [Identitate vizuală](brand/the-crawler.pdf)
+[**Încearcă demo-ul**](https://crawler.brtechs.ro/) · [Spațiu privat](https://crawler.brtechs.ro/live) · [English](README.md) · [Pornire locală](#pornire-locală) · [Publicare pe Cloudflare](docs/deploy.md#publicare-pe-cloudflare) · [Identitate vizuală](brand/the-crawler.pdf)
 
-Urmărește un subiect sau o pagină de anunțuri la intervalul ales. Vezi ofertele noi, schimbările de preț și istoricul fiecărui rezultat.
+Descrie căutarea în română sau engleză. Urmărește anunțurile noi și schimbările de preț la intervalul ales.
 
-**Încearcă în 30 de secunde.** În [demo](https://crawler.brtechs.ro/), alege **RO** și scrie *Chirii în Cluj până la 600 € la 6 ore*. Apasă **Previzualizare**, verifică filtrul și salvează. Jobul rămâne în pauză. Apasă **Rulează acum** pentru a vedea rezultate simulate.
+În [demo](https://crawler.brtechs.ro/), alege **RO** și scrie în câmpul **Ce vrei să urmărești?**
 
-În demo, textul rămâne în browser. Aplicația folosește un model AI deja disponibil pe dispozitiv sau reguli locale. Spațiul privat folosește Workers AI. Ambele verifică propunerea la fel ca [integrarea cu Codex și Claude Code](docs/mcp.md#creează-un-job-dintr-un-prompt).
+> Biciclete de oraș în București până la 1.500 lei, la 6 ore. Cele mai noi 5 anunțuri.
 
-**Dictare.** Dacă browserul poate recunoaște deja vorbirea pe dispozitiv în limba interfeței, lângă câmpurile de text apare un microfon. Apasă pe el ca să începi. Oprește dictarea pentru a insera textul sau apasă Escape pentru a anula. Sunetul rămâne pe dispozitiv. Verifică textul înainte de previzualizare sau salvare.
+La **Previzualizare**, formularul include deja căutările pe OLX și Publi24. Modifică sursele, bugetul, coloanele sau programarea înainte de salvare. Vezi **Ce pot cere?** Dacă depășești 1.200 de caractere, textul rămâne intact.
+
+Demo-ul păstrează schițele în browser. Aici rulează doar exemplele. Pentru căutări reale, folosește [spațiul privat](https://crawler.brtechs.ro/live), accesibil doar proprietarului. Joburile noi pornesc în pauză.
+
+**Lipsește microfonul?** Verifică **Opțiuni de dictare** sub câmpul de text. Aplicația transcrie local și necesită pachetul de limbă deja instalat.
 
 ![Cronologia rulărilor și comenzile de monitorizare](docs/prezentare.png)
 
 ## Ce se întâmplă între două rulări
 
-- **Căutare.** Scrie un subiect, de exemplu *mechanical keyboards*, sau alege până la trei pagini publice. Stabilește câmpurile și filtrele pentru fiecare job.
-- **Comparație.** Fiecare rezultat trimite la o adresă găsită în pagină. Când prețul se schimbă, anunțul se actualizează și prețul anterior rămâne în istoric.
-- **Export.** Filtrează rezultatele, previzualizează rezumatul în Markdown sau exportă coloanele vizibile în CSV ori JSON. Interfața este disponibilă în română și engleză.
+- **Căutare.** O rulare verifică până la trei pagini publice. „Cele mai noi” folosește datele de publicare vizibile acolo. Pentru fiecare sursă vezi erorile și numărul de anunțuri înainte de filtrare.
+- **Comparație.** Deschide anunțul original din spațiul privat. Istoricul păstrează schimbările de preț fără să dubleze anunțul.
+- **Programare.** Alege un interval și, opțional, o limită de 1–365 de încercări. Rulările manuale nu se numără.
+- **Export.** Filtrează rezultatele, previzualizează rezumatul în Markdown sau exportă în CSV ori JSON. Extragerea numerelor de telefon și trimiterea prin e-mail nu sunt disponibile.
 
 ### Rezultate măsurate pe Cloudflare
 
@@ -39,15 +44,15 @@ npm ci
 npm run dev
 ```
 
-Deschide adresa afișată de Vite. La rădăcină găsești demo-ul. **La `/live` rulează local agentul real** cu SQLite, programări și anunțuri simulate. Ambele funcționează fără chei. Deschide două file și pornește un job în prima.
+Deschide adresa afișată de Vite pentru demo. La **`/live`**, agentul local execută programările și salvează anunțuri demonstrative în SQLite. Ambele funcționează fără chei.
 
 ## Cu Codex sau Claude Code
 
-La `/live`, deschide **Setări → Conectează Codex sau Claude**. Alege **Configurează Codex în trei pași** sau urmează [ghidul MCP](docs/mcp.md#conectarea-aplicației). Nu pune cheia în chat. Apoi încearcă acest prompt.
+La `/live`, deschide **Setări → Conectează Codex sau Claude**. Alege **Configurează Codex în trei pași** sau urmează [ghidul MCP](docs/mcp.md#conectarea-aplicației). Nu pune cheia în chat.
 
-> În The Crawler, previzualizează jobul „Biciclete București”. Vreau biciclete de oraș din București cu prețul de cel mult 1.500 lei. Adaugă un câmp pentru mărimea cadrului și scrie rezumatele în română. Salvează jobul în pauză, cu un interval de șase ore.
+> Folosește list_skills și prepare_job din The Crawler pentru biciclete de oraș în București până la 1.500 lei, la 6 ore. Include mărimea cadrului. Arată-mi sursele și filtrele. Așteaptă aprobarea mea înainte de salvare.
 
-Verifică filtrul și sursele în **Joburi** la `/live`. Doar din dashboard poți alege **Rulează acum** sau **Activează programarea**.
+Prin [MCP](docs/mcp.md#creează-un-job-dintr-un-prompt) poți crea joburi în pauză. Rezultatele rămân private. Alege **Rulează acum** sau **Activează programarea** în **Joburi** la `/live`.
 
 <details>
 <summary>Prompturi pentru configurare și publicare</summary>
@@ -64,6 +69,10 @@ Verifică filtrul și sursele în **Joburi** la `/live`. Doar din dashboard poț
 
 ## Cum funcționează
 
-Un singur [agent TypeScript](src/worker/agent.ts) gestionează programările și istoricul SQLite. [Puppeteer](src/worker/crawl.ts) deschide paginile, [Workers AI](src/worker/extract.ts) extrage câmpurile, iar interfața React se actualizează prin WebSocket. În producție, agentul continuă să lucreze după ce închizi fila.
+Un singur [agent Cloudflare](src/worker/agent.ts) scris în TypeScript gestionează programările și istoricul SQLite. Interfața React se actualizează prin WebSocket. În producție, agentul continuă să lucreze după ce închizi fila.
 
-Căutarea fără URL folosește [cota gratuită Mwmbl](https://developer.mwmbl.org/). Dacă introduci un URL, agentul sare peste căutare. Rulările reale consumă din cotele Cloudflare. [Configurare și limite](docs/deploy.md#publicare-pe-cloudflare) · [Decizii tehnice](AGENTS.md) · [Verificări](https://github.com/brtechscloud/the-crawler/actions/workflows/verify-and-deploy.yml)
+Cu `SEARCH_ENABLED=true`, agentul caută biciclete și plăci video din România direct pe [OLX și Publi24](src/worker/market-listings.ts). Alte subiecte pot folosi [cota gratuită Mwmbl](https://developer.mwmbl.org/). URL-urile introduse manual au prioritate. La epuizarea cotei, aplicația nu trece la un serviciu cu plată.
+
+Demo-ul folosește reguli locale sau un model disponibil pe dispozitiv. Previzualizarea privată folosește Workers AI și revine la reguli dacă e nevoie. Alte site-uri și câmpurile personalizate pot necesita [Puppeteer](src/worker/crawl.ts) și [Workers AI](src/worker/extract.ts). Se aplică limitele Cloudflare.
+
+[Configurare și limite](docs/deploy.md#publicare-pe-cloudflare) · [Decizii tehnice](AGENTS.md) · [Verificări](https://github.com/brtechscloud/the-crawler/actions/workflows/verify-and-deploy.yml)

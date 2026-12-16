@@ -7,7 +7,7 @@ This is a small, single-owner portfolio project. Keep the public demo useful wit
 - `src/shared` owns the data contract, job validation, filtering, listing identity, localized formatting and export rules. Keep it independent of React, browser storage and Workers bindings.
 - `src/worker` owns live decisions. The Agent is the sole writer of the SQLite workspace. Scheduler callbacks and manual commands share one queue. Only the store runs SQL. Capture the job definition with each run and commit item changes with its final counts.
 - `src/client` renders snapshots and sends intentions. Never submit counts, status or identity as authoritative state. Refresh on reconnect without replaying commands.
-- Demo storage belongs to the visitor's browser. The local mock exercises the actual Agent with fixtures. Neither mode may call a billable service.
+- Demo storage belongs to the visitor's browser. Only the original sample catalogues may run fixtures there. Personal searches are editable drafts until created in the private workspace. Local development can exercise the actual Agent with fixtures. Neither mode may call a billable service.
 - Dictation is a client-only input method. Offer it only with an available on-device language pack and an explicit microphone action. Never install a pack, send audio or fall back to cloud recognition. Treat the editable transcript like typed text.
 
 ## Invariants
@@ -17,6 +17,10 @@ Archive pauses a schedule and preserves history. Restore stays paused. Deduplica
 Keep page context separate from the numbered links supplied to Workers AI. Resolve URLs from observed links on the server. Close the browser before inference. A failed or partial live run must remain distinguishable from a successful empty result. Never write fixtures into live history.
 
 An explicit source bypasses discovery. In live mode with `SEARCH_ENABLED=true`, send only the topic to anonymous Mwmbl search and validate each returned URL. Never follow a search redirect, import search snippets or fall back to a metered provider. Keep demo and mock discovery offline.
+
+With discovery enabled, preview may propose editable OLX and Publi24 URLs from the user's terms and fixed route templates. Never fetch at preview. Only exact approved search routes can use the card reader. Use a single public GET per route, no redirects, challenge retries, seller contact collection or inference for standard bike and GPU fields. Show each source's candidate count before global filters. A blocked source must be visible even when another returns zero matches.
+
+Apply the requested limit after filtering, deduplication and ordering by known publication dates. Preserve past observations. Only an accepted scheduled tick consumes one attempt. Decrement and pause at zero in the same transaction that queues the run.
 
 ## Working style
 
@@ -28,9 +32,11 @@ The public root is a browser-only demo. Private dashboard requests, including th
 
 The separate `/mcp` route checks a workspace-bound bearer key on every request. Dashboard cookies grant no MCP access. Generate keys in the owner UI, store only their SHA-256 fingerprints for authentication and enforce a 30-day expiry. Revocation is per client and independent of dashboard sign-out.
 
-MCP may preview, list job summaries and create paused jobs. Reuse shared validation. Let the Agent decide whether a retry matches an existing job and preserve its schedule. Never give tools a workspace snapshot, listing data, run access or scheduling authority.
+MCP may describe skills, prepare drafts with local rules, validate previews, list job summaries and create paused jobs. Reuse shared validation. Let the Agent decide whether a retry matches an existing job and preserve its schedule. Never give tools a workspace snapshot, listing data, run access or scheduling authority.
 
 The homepage calls the same preview function as MCP without sending bearer keys to a browser. Keep source URLs under user control. Never accept model-supplied URLs, IDs or activation flags. Preview must not write, search or schedule. Saving is a separate user action. The demo may use a browser model only when already available, with offline rules as fallback. Only explicit previews in the private live workspace may use Workers AI.
+
+Keep dictation opt-in, on-device and editable. Require a confirmed installed language pack, no downloads or remote fallback. Never start the microphone during verification.
 
 Only the Worker can issue a session or revoke it. The Agent's expiry schedule is also the revocation record. Never expose session methods through `@callable()`. Check that sign-out closes a second tab when touching auth, routing or browser headers.
 

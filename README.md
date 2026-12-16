@@ -2,23 +2,28 @@
 
 # The Crawler
 
-[**Try the demo**](https://crawler.brtechs.ro/) · [Română](README.ro.md) · [Run locally](#run-locally) · [Deploy to Cloudflare](docs/deploy.md) · [Brand guide](brand/the-crawler.pdf)
+[**Try the demo**](https://crawler.brtechs.ro/) · [Private workspace](https://crawler.brtechs.ro/live) · [Română](README.ro.md) · [Run locally](#run-locally) · [Deploy to Cloudflare](docs/deploy.md) · [Brand guide](brand/the-crawler.pdf)
 
-Track a topic or a listing page on a schedule. See new offers, price changes and the history behind each result.
+Describe your search in English or Romanian. Track new listings and price changes on a schedule.
 
-**Try it in 30 seconds.** In the [demo](https://crawler.brtechs.ro/), enter *Used cameras under $500 every 2 hours*. Select **Preview**, check the filter and save. The job starts paused. Click **Run now** to see sample listings.
+**Try this in the [demo](https://crawler.brtechs.ro/)** under **What do you want to track?**
 
-The demo keeps your prompt in the browser. It uses an already available on-device model or local rules. The private workspace uses Workers AI. Both share the same preview checks as [Codex and Claude Code](docs/mcp.md).
+> City bikes in Bucharest up to 1,500 RON, every 6 hours. Show the 5 newest listings.
 
-**Dictation.** If the browser already supports on-device speech recognition for your interface language, a microphone appears next to text fields. Click it to start, then stop to insert the text or press Escape to cancel. Audio stays on the device. Review your text before previewing or saving.
+Choose **Preview** to see suggested OLX and Publi24 searches. Edit the sources, budget, columns and schedule before saving. **What can I ask for?** lists supported options. Prompts over 1,200 characters stay intact for editing.
+
+The demo keeps drafts in your browser. Only sample jobs run there. For real searches, use the owner-only [private workspace](https://crawler.brtechs.ro/live). New jobs start paused.
+
+**Missing the microphone?** Check **Dictation options** below the prompt. Built-in dictation runs on your device and requires an installed language pack.
 
 ![The Crawler timeline and job controls](docs/overview.png)
 
 ## What happens between runs
 
-- **Find.** Start with a topic like *mechanical keyboards*, or point the crawler at up to three public pages. Choose fields and filters for each job.
-- **Compare.** Each result links to a page the browser actually saw. A price change updates the listing and preserves the earlier price in history.
-- **Share.** Filter results, preview a Markdown summary, or export the visible columns to CSV or JSON. English and Romanian are built in.
+- **Search.** Check up to three public pages. “Newest” prioritizes known publication dates on those pages. History shows counts before filtering and errors per source.
+- **Compare.** Click a live result to open the original listing. Price changes appear in history without duplicating listings.
+- **Schedule.** Set an interval and an optional limit of 1–365 attempts. Manual runs don’t count.
+- **Export.** Filter results, preview Markdown or export CSV or JSON. Seller phone extraction and email delivery are unavailable.
 
 ### Observed on Cloudflare
 
@@ -39,15 +44,15 @@ npm ci
 npm run dev
 ```
 
-Open the address Vite prints. The root serves the demo. **`/live` runs the real Agent locally** with SQLite, schedules and simulated listings. Both work without keys. Try opening two tabs and starting a job in one.
+Open the address Vite prints for the demo. At **`/live`** the local Agent runs schedules and stores sample listings in SQLite. Both work without keys.
 
 ## With Codex or Claude Code
 
-Open **Settings → Connect Codex or Claude** at `/live`. Choose **Set up Codex in three steps** or follow the [MCP guide](docs/mcp.md#connect-once-per-client). Keep your key out of chat. Then try this prompt.
+At `/live`, open **Settings → Connect Codex or Claude**. Choose **Set up Codex in three steps** or follow the [MCP guide](docs/mcp.md#connect-once-per-client). Keep your key out of chat.
 
-> Use The Crawler to preview a job called “Biciclete București” for city bikes in Bucharest priced at most 1,500 RON. Include frame size and write summaries in Romanian. Save it paused with a six-hour interval.
+> Use The Crawler’s list_skills and prepare_job tools to preview a job for city bikes in Bucharest up to 1,500 RON every 6 hours. Include frame size. Show sources and filters. Wait for approval before saving.
 
-Review the filter and sources under **Jobs** at `/live`. Only the dashboard lets you choose **Run now** or **Enable schedule**.
+[MCP](docs/mcp.md) can create paused jobs. Results stay private. Choose **Run now** or **Enable schedule** under **Jobs** at `/live`.
 
 <details>
 <summary>Prompts for setup and deployment</summary>
@@ -64,6 +69,10 @@ Review the filter and sources under **Jobs** at `/live`. Only the dashboard lets
 
 ## Under the hood
 
-One [TypeScript Agent](src/worker/agent.ts) owns the schedule and SQLite history. [Puppeteer](src/worker/crawl.ts) captures the pages, [Workers AI](src/worker/extract.ts) extracts fields, and the React interface refreshes over WebSocket. The private workspace keeps running when the tab closes.
+One [Cloudflare Agent](src/worker/agent.ts) in TypeScript owns the schedule and SQLite history. React receives updates over WebSocket. The deployed agent keeps working after you close the tab.
 
-Topic-only discovery uses [Mwmbl's free allowance](https://developer.mwmbl.org/). Providing a URL skips that search. Live runs use Cloudflare quotas. [Setup and limits](docs/deploy.md) · [Engineering decisions](AGENTS.md) · [Checks](https://github.com/brtechscloud/the-crawler/actions/workflows/verify-and-deploy.yml)
+With `SEARCH_ENABLED=true`, supported bike and graphics card searches in Romania use [OLX and Publi24](src/worker/market-listings.ts) directly. Other topics can use [Mwmbl’s free allowance](https://developer.mwmbl.org/). URLs skip discovery. There is no paid search fallback.
+
+The demo previews with local rules or an available on-device model. Live preview uses Workers AI with a rules fallback. Other sites and custom fields can use [Puppeteer](src/worker/crawl.ts) and [Workers AI](src/worker/extract.ts). Cloudflare quotas apply.
+
+[Setup and limits](docs/deploy.md) · [Engineering decisions](AGENTS.md) · [Checks](https://github.com/brtechscloud/the-crawler/actions/workflows/verify-and-deploy.yml)
