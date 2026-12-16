@@ -1,10 +1,8 @@
 import puppeteer, { type Browser, type Page } from '@cloudflare/puppeteer'
-import { z } from 'zod'
+import { resolveSources } from './sources'
 import { canonicalUrl, publicUrl } from '../shared/model'
 import type { CrawlResult, Job } from '../shared/types'
 import { extract, type Evidence } from './extract'
-
-const pageLimit = 3
 
 async function bounded<T>(action: Promise<T>, ms: number) {
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -16,23 +14,6 @@ async function bounded<T>(action: Promise<T>, ms: number) {
   } finally {
     clearTimeout(timer)
   }
-}
-
-async function discover(ai: Env['AI'], query: string) {
-  const response = await ai.websearch({
-    gatewayId: 'default',
-    provider: 'ceramic',
-    query,
-    limit: pageLimit,
-  })
-  if (!response.ok) throw new Error('SEARCH_FAILED')
-  const search = z.object({ items: z.array(z.object({ url: z.string() })) }).parse(await response.json())
-  return search.items.map((item) => item.url)
-}
-
-function sourceUrl(raw: string, topic: string) {
-  if (/^https:\/\/[^/?#]*\{query\}|#.*\{query\}/i.test(raw)) throw new Error('INVALID_URL')
-  return publicUrl(raw.replaceAll('{query}', encodeURIComponent(topic)))
 }
 
 async function render(page: Page, target: string): Promise<Evidence[]> {
@@ -116,29 +97,14 @@ async function render(page: Page, target: string): Promise<Evidence[]> {
 
 export async function crawl(job: Job, env: Env): Promise<CrawlResult> {
   const result: CrawlResult = { items: [], pages: 0, error: null }
-  let sources = job.urls
-  if (!sources.length) {
-    if (env.SEARCH_ENABLED !== 'true') return { ...result, error: 'SOURCE_REQUIRED' }
-    try {
-      sources = await bounded(discover(env.AI, job.topic), 10_000)
-    } catch {
-      return { ...result, error: 'SEARCH_FAILED' }
-    }
-  }
-  const targets = new Set<string>()
-  for (const raw of sources.slice(0, pageLimit)) {
-    try {
-      targets.add(job.urls.length ? sourceUrl(raw, job.topic) : publicUrl(raw))
-    } catch {
-      result.error = 'INVALID_URL'
-    }
-  }
-  if (!targets.size) return result
+  const sources = await resolveSources(job, env.SEARCH_ENABLED === 'true')
+  if ('error' in sources) return { ...result, error: sources.error }
+  const targets = sources.urls
 
   let browser: Browser
   let launching: Promise<Browser> | undefined
   try {
-    const allowedDomains = [...new Set([...targets].map((target) => new URL(target).hostname))]
+    const allowedDomains = [...new Set(targets.map((target) => new URL(target).hostname))]
     launching = puppeteer.launch(env.BROWSER, { guardrails: { allowedDomains } })
     browser = await bounded(launching, 10_000)
   } catch (error) {

@@ -16,7 +16,7 @@ it('blocks dangerous targets and host interpolation', () => {
   }
 })
 
-it('keeps topic-only jobs as drafts while paid search is disabled', () => {
+it('keeps topic-only jobs as drafts while web search is disabled', () => {
   expect(ready(validateJob(job, false), false)).toBe(false)
   expect(() => validateJob({ ...job, enabled: true }, false)).toThrow('SOURCE_REQUIRED')
   expect(ready(job, true)).toBe(true)

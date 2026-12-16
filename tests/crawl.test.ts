@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { newJob } from '../src/shared/model'
 import { crawl } from '../src/worker/crawl'
 import { extract } from '../src/worker/extract'
+import { resolveSources } from '../src/worker/sources'
 
 const launch = vi.hoisted(() => vi.fn())
 vi.mock('@cloudflare/puppeteer', () => ({ default: { launch } }))
@@ -36,4 +37,31 @@ it('closes the browser even when it cannot create a page', async () => {
   launch.mockResolvedValue({ newPage: vi.fn().mockRejectedValue(new Error('timeout')), close })
   expect((await crawl(job, {} as Env)).error).toBe('BROWSER_FAILED')
   expect(close).toHaveBeenCalledOnce()
+})
+
+it('keeps URL jobs private and selects at most three distinct public search hits', async () => {
+  const search = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+    Response.json({
+      results: [
+        { url: 'https://localhost/' },
+        { url: url + 'a' },
+        { url: url + 'a?utm_source=x' },
+        { url: url + 'b' },
+        { url: url + 'c' },
+        { url: url + 'd' },
+      ],
+    }),
+  )
+  try {
+    const query = { urls: [], topic: 'cărți & artă' }
+    expect(await resolveSources(job, true)).toEqual({ urls: [url] })
+    expect(await resolveSources(query, false)).toEqual({ error: 'SOURCE_REQUIRED' })
+    expect(search).not.toHaveBeenCalled()
+    expect(await resolveSources(query, true)).toEqual({ urls: [url + 'a', url + 'b', url + 'c'] })
+    expect(new URL(String(search.mock.calls[0][0])).searchParams.get('q')).toBe(query.topic)
+    search.mockResolvedValueOnce(new Response(null, { status: 429 }))
+    expect(await resolveSources(query, true)).toEqual({ error: 'SEARCH_LIMIT' })
+  } finally {
+    search.mockRestore()
+  }
 })
