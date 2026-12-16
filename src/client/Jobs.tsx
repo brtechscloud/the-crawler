@@ -1,17 +1,11 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Archive,
   ArchiveRestore,
-  BriefcaseBusiness,
-  Building2,
+  ArrowRight,
   CircleAlert,
   CircleCheck,
-  Ellipsis,
-  Globe2,
-  History,
-  Keyboard,
-  List,
   LoaderCircle,
   Pencil,
   Play,
@@ -19,17 +13,21 @@ import {
 import type { Commands, Job, Snapshot } from '../shared/types'
 import { ready } from '../shared/model'
 import { Button } from './Button'
-import { TextEntry } from './TextEntry'
+import { CategoryIllustration } from './Artwork'
+import { ConfirmationDialog, NextRun, PageHeader, SearchInput, Toggle } from './Controls'
 import { DiscoveryNotice } from './DiscoveryNotice'
-import { useTime } from './time'
+import { useTime, useIntervalLabel } from './time'
+import './jobs.css'
 
 interface Props {
   data: Snapshot
   commands: Commands
   view: 'overview' | 'jobs' | 'archive'
-  open: (page: 'results' | 'history' | 'edit', id: string) => void
+  open: (page: 'results' | 'history' | 'edit', id?: string) => void
   notify: (message: string) => void
+  create: ReactNode
 }
+
 function JobRow({
   job,
   data,
@@ -37,34 +35,26 @@ function JobRow({
   open,
   notify,
   noticeId,
-}: Omit<Props, 'view'> & { job: Job; noticeId?: string }) {
+}: Omit<Props, 'view' | 'create'> & { job: Job; noticeId?: string }) {
   const { t } = useTranslation()
   const { stamp } = useTime()
+  const interval = useIntervalLabel(job.intervalMinutes)
   const [waiting, setWaiting] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const run = data.runs.find((r) => r.jobId === job.id)
   const active = run?.status === 'running' || run?.status === 'queued'
   const draftOnly = data.mode === 'demo' && !job.demoSample
   const available = !draftOnly && ready(job, data.searchEnabled)
   const host = job.urls.length ? new URL(job.urls[0]).hostname : ''
-  const Icon =
-    host === 'homes.example.com'
-      ? Building2
-      : host === 'keys.example.com'
-        ? Keyboard
-        : host === 'jobs.example.com'
-          ? BriefcaseBusiness
-          : Globe2
-  const state = run?.error ? CircleAlert : CircleCheck
-  const StatusIcon = active ? LoaderCircle : state
-  const mins = job.intervalMinutes
-  const interval =
-    mins % 1440 === 0
-      ? t('days', { count: mins / 1440 })
-      : mins % 60 === 0
-        ? t('hours', { count: mins / 60 })
-        : t('minutes', { count: mins })
-  const schedule = available ? (job.enabled ? interval : t('paused')) : t('draft')
-  const action = async (task: () => Promise<unknown>, message?: string) => {
+  const StatusIcon = active
+    ? LoaderCircle
+    : run?.status === 'partial' || run?.status === 'failed'
+      ? CircleAlert
+      : CircleCheck
+  const unavailableReason = available
+    ? undefined
+    : t(draftOnly ? 'errors.demoOnly' : 'errors.jobNotReady')
+  async function action(task: () => Promise<unknown>, message?: string) {
     setWaiting(true)
     try {
       await task()
@@ -79,19 +69,14 @@ function JobRow({
       setWaiting(false)
     }
   }
-  const archive = () => {
-    if (job.archived || confirm(t('archiveConfirm')))
-      void action(
-        () => commands.archiveJob(job.id, !job.archived),
-        t(job.archived ? 'restoreNote' : 'archived'),
-      )
+  function changeArchive(archived: boolean) {
+    setConfirming(false)
+    void action(() => commands.archiveJob(job.id, archived), t(archived ? 'archived' : 'restoreNote'))
   }
   return (
     <li className="job-row">
       <button className="job-name" onClick={() => open('results', job.id)} title={t('open')}>
-        <span className="job-icon">
-          <Icon size={20} />
-        </span>
+        <CategoryIllustration job={job} />
         <span>
           <strong>{job.name}</strong>
           <small>
@@ -102,134 +87,170 @@ function JobRow({
         </span>
       </button>
       <div className="cadence">
-        {!job.archived && (
-          <button
-            className="switch"
-            type="button"
-            role="switch"
-            aria-checked={job.enabled}
-            aria-describedby={noticeId}
-            disabled={!available || waiting}
-            aria-label={t(job.enabled ? 'pause' : 'resume') + ' · ' + job.name}
-            title={
-              available
-                ? t(job.enabled ? 'pause' : 'resume')
-                : t(draftOnly ? 'errors.demoOnly' : 'errors.jobNotReady')
-            }
-            onClick={() => action(() => commands.setSchedule(job.id, !job.enabled, job.intervalMinutes))}
-          >
-            <span />
-          </button>
-        )}
-        <div>
-          {job.archived ? t('runs.archived') : schedule}
-          {job.nextRun && <small>{stamp(job.nextRun)}</small>}
-          {job.enabled && job.scheduleRemaining != null && (
-            <small>{t('remainingAttempts', { count: job.scheduleRemaining })}</small>
-          )}
-        </div>
+        <span className="row-label">{t('schedule')}</span>
+        {available ? interval : t('draft')}
       </div>
       <button
         className="job-status"
         onClick={() => open('history', job.id)}
-        title={run?.error ? t('errors.' + run.error) : t('check')}
+        title={
+          run?.error ? t('errors.' + run.error, { defaultValue: t('runs.unknownError') }) : t('check')
+        }
       >
+        <span className="row-label">{t('last')}</span>
         {run ? (
           <>
-            <StatusIcon className={active ? 'spin' : run.error ? 'warning' : 'success'} size={16} />
-            <span>
+            <time dateTime={new Date(run.startedAt).toISOString()}>{stamp(run.startedAt)}</time>
+            <small className={'row-state ' + run.status} aria-live="polite">
+              <StatusIcon size={17} className={active ? 'spin' : ''} />
               {t('status.' + run.status)}
-              <small>{stamp(run.startedAt)}</small>
-            </span>
+            </small>
           </>
         ) : (
           <span className="muted">{t('never')}</span>
         )}
       </button>
+      {!job.archived && (
+        <>
+          <div className="next-run">
+            <span className="row-label">{t('next')}</span>
+            {job.enabled && job.nextRun ? (
+              <time dateTime={new Date(job.nextRun).toISOString()}>{stamp(job.nextRun)}</time>
+            ) : (
+              t(!available ? 'draft' : job.enabled ? 'pendingTime' : 'paused')
+            )}
+            {job.enabled && job.scheduleRemaining != null && (
+              <small>{t('remainingAttempts', { count: job.scheduleRemaining })}</small>
+            )}
+          </div>
+          <Toggle
+            checked={job.enabled}
+            aria-describedby={noticeId}
+            disabled={waiting || (!job.enabled && !available)}
+            label={t('schedule') + ' · ' + job.name}
+            title={job.enabled ? t('pause') : (unavailableReason ?? t('resume'))}
+            onClick={() => action(() => commands.setSchedule(job.id, !job.enabled, job.intervalMinutes))}
+          />
+        </>
+      )}
       <div className="row-actions">
         {job.archived ? (
-          <Button disabled={waiting} onClick={archive}>
-            <ArchiveRestore size={15} />
+          <Button
+            disabled={waiting}
+            aria-label={t('restore') + ' · ' + job.name}
+            onClick={() => changeArchive(false)}
+          >
+            <ArchiveRestore size={18} />
             {t('restore')}
           </Button>
         ) : (
-          <Button
-            disabled={active || !available || waiting}
-            aria-describedby={noticeId}
-            title={!available ? t(draftOnly ? 'errors.demoOnly' : 'errors.jobNotReady') : ''}
-            onClick={() => action(() => commands.runNow(job.id))}
-          >
-            {active ? <LoaderCircle className="spin" size={15} /> : <Play size={14} />}{' '}
-            {t(active ? 'status.' + run.status : 'run')}
-          </Button>
+          <>
+            <Button
+              className="run-job-now"
+              aria-label={t(active ? 'status.' + run.status : 'run') + ' · ' + job.name}
+              variant="quiet"
+              disabled={active || !available || waiting}
+              aria-describedby={noticeId}
+              title={unavailableReason}
+              onClick={() => action(() => commands.runNow(job.id))}
+            >
+              {active ? <LoaderCircle className="spin" size={17} /> : <Play size={20} />}
+              {t(active ? 'status.' + run.status : 'run')}
+            </Button>
+            <Button
+              variant="icon"
+              title={t('edit')}
+              aria-label={t('edit') + ' · ' + job.name}
+              onClick={() => open('edit', job.id)}
+            >
+              <Pencil size={20} />
+            </Button>
+            <Button
+              variant="icon"
+              title={t('archive')}
+              aria-label={t('archive') + ' · ' + job.name}
+              aria-haspopup="dialog"
+              disabled={active || waiting}
+              onClick={() => setConfirming(true)}
+            >
+              <Archive size={20} />
+            </Button>
+          </>
         )}
-        <details
-          className="more"
-          onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') e.currentTarget.open = false
-          }}
-        >
-          <summary aria-label={t('action') + ' · ' + job.name}>
-            <Ellipsis size={20} />
-          </summary>
-          <div
-            onClick={(e) => {
-              e.currentTarget.closest('details')!.open = false
-            }}
-          >
-            {!job.archived && (
-              <button onClick={() => open('edit', job.id)}>
-                <Pencil size={15} />
-                {t('edit')}
-              </button>
-            )}
-            <button onClick={() => open('results', job.id)}>
-              <List size={15} />
-              {t('results')}
-            </button>
-            <button onClick={() => open('history', job.id)}>
-              <History size={15} />
-              {t('history')}
-            </button>
-            {!job.archived && (
-              <button disabled={active || waiting} onClick={archive}>
-                <Archive size={15} />
-                {t('archive')}
-              </button>
-            )}
-          </div>
-        </details>
       </div>
+      {confirming && !job.archived && (
+        <ConfirmationDialog
+          title={job.name}
+          message={t('archiveConfirm')}
+          action={t('archive')}
+          onConfirm={() => changeArchive(true)}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
     </li>
   )
 }
 
-export function Jobs({ view, ...props }: Props) {
+const modes = ['allJobs', 'active', 'paused'] as const
+export function Jobs({ view, create, ...props }: Props) {
   const { t } = useTranslation()
   const noticeId = useId()
   const [search, setSearch] = useState('')
-  const all = props.data.jobs.filter((j) => j.archived === (view === 'archive'))
-  const filtered = all.filter((job) =>
-    [job.name, job.topic, ...job.urls].join(' ').toLowerCase().includes(search.toLowerCase()),
-  )
-  const rows = view === 'overview' ? filtered.slice(0, 5) : filtered
-  const discovery =
-    view !== 'archive' && props.data.searchEnabled && rows.some((job) => !job.urls.length)
+  const [contents, setContents] = useState('')
+  const [mode, setMode] = useState<(typeof modes)[number]>('allJobs')
+  const archive = view === 'archive'
+  const overview = view === 'overview'
+  const all = props.data.jobs.filter((j) => j.archived === archive)
+  const active = all.filter((j) => j.enabled).length
+  const counts = { allJobs: all.length, active, paused: all.length - active }
+  const term = search.trim().toLowerCase()
+  const jobsWithResults = archive ? new Set(props.data.listings.map((row) => row.jobId)) : undefined
+  const rows = overview
+    ? all.slice(0, 5)
+    : all.filter(
+        (j) =>
+          (!contents || jobsWithResults?.has(j.id) === (contents === 'with')) &&
+          (mode === 'allJobs' || j.enabled === (mode === 'active')) &&
+          [j.name, j.topic, ...j.urls].join(' ').toLowerCase().includes(term),
+      )
+  const discovery = !archive && props.data.searchEnabled && rows.some((job) => !job.urls.length)
   return (
     <>
-      {view !== 'overview' && all.length > 0 && (
-        <div className="mb-5">
-          <TextEntry
-            label={t('searchJobs')}
-            hideLabel
-            placeholder={t('searchJobs')}
-            value={search}
-            type="search"
-            onChange={setSearch}
-          />
+      {view === 'jobs' && (
+        <PageHeader title={t('monitored')} scene={all.length ? 'jobs' : 'empty'}>
+          <p className="job-counts">{t('jobCounts', { count: active, paused: counts.paused })}</p>
+          <NextRun jobs={all} />
+        </PageHeader>
+      )}
+      {archive && (
+        <PageHeader title={t('archive')} scene="archive" compact>
+          <p>{t('archiveHint')}</p>
+        </PageHeader>
+      )}
+      {!overview && (
+        <div className={'jobs-tools' + (archive ? ' archive-tools' : '')}>
+          {archive && all.length > 0 && (
+            <select
+              aria-label={t('byResults')}
+              value={contents}
+              onChange={(event) => setContents(event.target.value)}
+            >
+              <option value="">{t('items.archived')}</option>
+              <option value="with">{t('withResults')}</option>
+              <option value="without">{t('withoutResults')}</option>
+            </select>
+          )}
+          {!archive && (
+            <div className="job-tabs" role="group" aria-label={t('schedule')}>
+              {modes.map((key) => (
+                <button key={key} aria-pressed={mode === key} onClick={() => setMode(key)}>
+                  {t(key)} <span>({counts[key]})</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {all.length > 0 && <SearchInput label={t('searchJobs')} value={search} onChange={setSearch} />}
+          {!archive && create}
         </div>
       )}
       {discovery && (
@@ -238,20 +259,52 @@ export function Jobs({ view, ...props }: Props) {
         </div>
       )}
       {rows.length ? (
-        <ul className="job-list">
-          {rows.map((job) => (
-            <JobRow
-              key={job.id}
-              {...props}
-              job={job}
-              noticeId={discovery && !job.urls.length ? noticeId : undefined}
-            />
-          ))}
-        </ul>
+        <div className={'job-table' + (archive ? ' is-archive' : '')}>
+          <div className="job-headings" aria-hidden="true">
+            <span>{t('runs.job')}</span>
+            <span>{t('schedule')}</span>
+            <span>{t('last')}</span>
+            {!archive && (
+              <>
+                <span>{t('next')}</span>
+                <span>{t('activeLabel')}</span>
+              </>
+            )}
+            <span>{t('actions')}</span>
+          </div>
+          <ul className="job-list">
+            {rows.map((job) => (
+              <JobRow
+                key={job.id}
+                {...props}
+                job={job}
+                noticeId={discovery && !job.urls.length ? noticeId : undefined}
+              />
+            ))}
+          </ul>
+        </div>
       ) : (
-        <p className="empty muted">
-          {t(search ? 'noJobs' : view === 'archive' ? 'emptyArchive' : 'empty')}
-        </p>
+        <div className="empty muted" role="status">
+          <p>{t(all.length ? 'noJobs' : archive ? 'emptyArchive' : 'empty')}</p>
+          {!!all.length && (
+            <button
+              className="link"
+              onClick={() => {
+                setSearch('')
+                setMode('allJobs')
+                setContents('')
+              }}
+            >
+              {t('items.clear')}
+            </button>
+          )}
+        </div>
+      )}
+      {!overview && props.data.runs.length > 0 && (
+        <button className="link job-history" onClick={() => props.open('history')}>
+          {t('viewHistory')}
+          <ArrowRight size={18} />
+        </button>
       )}
     </>
   )

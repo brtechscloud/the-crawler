@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowRight, ArrowUpRight, ChevronRight, Clock3 } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, ChevronRight } from 'lucide-react'
 import type { Listing, Locale, Snapshot } from '../shared/types'
 import { formatValue } from '../shared/output'
 import { ListingDetails } from './Results'
 import { SourceLink } from './SourceLink'
-import cadence from '../../brand/images/cadence.png'
-
+import { NextRun, PageHeader } from './Controls'
 import { useTime } from './time'
+
 interface OverviewProps {
   data: Snapshot
   open: (page: 'results' | 'history', id?: string) => void
@@ -20,58 +20,39 @@ export function Activity({ data, open }: OverviewProps) {
   const [selected, setSelected] = useState('')
   const current = recent.find((r) => r.id === selected) ?? recent.at(-1)
   const subject = data.jobs.find((j) => j.id === current?.jobId)
-  const upcoming = data.jobs.filter((j) => j.nextRun).sort((a, b) => a.nextRun! - b.nextRun!)[0]
+  const running = recent.some((r) => r.status === 'queued' || r.status === 'running')
   return (
-    <section className="activity">
-      <div className="activity-copy">
-        <h1>{t('activity')}</h1>
-        {current ? (
-          <>
-            <div className="trace" role="group" aria-label={t('history')}>
-              {recent.map((run) => (
-                <button
-                  key={run.id}
-                  title={stamp(run.startedAt)}
-                  aria-pressed={run.id === current.id}
-                  onClick={() => setSelected(run.id)}
-                >
-                  <time>{time(run.startedAt)}</time>
-                  <i />
-                </button>
-              ))}
-            </div>
-            <button
-              className="summary"
-              aria-live="polite"
-              onClick={() => open('history', current.jobId)}
-            >
-              <strong>{subject?.name}</strong>
-              <span>
-                {current.status === 'success'
-                  ? t('stat', { count: current.added }) +
-                    ' · ' +
-                    t('changes', { count: current.updated })
-                  : t('status.' + current.status)}
-              </span>
-              <ArrowUpRight size={15} />
-            </button>
-          </>
-        ) : (
-          <p className="muted">{t(data.jobs.length ? 'runs.none' : 'empty')}</p>
-        )}
-        <div className="next-up">
-          <Clock3 size={15} />
-          {upcoming ? (
+    <PageHeader title={t('activity')} scene={running ? 'running' : current ? 'overview' : 'empty'}>
+      {current ? (
+        <>
+          <div className="trace" role="group" aria-label={t('history')}>
+            {recent.map((run) => (
+              <button
+                key={run.id}
+                title={stamp(run.startedAt)}
+                aria-pressed={run.id === current.id}
+                onClick={() => setSelected(run.id)}
+              >
+                <time>{time(run.startedAt)}</time>
+                <i />
+              </button>
+            ))}
+          </div>
+          <button className="summary" aria-live="polite" onClick={() => open('history', current.jobId)}>
+            <strong>{subject?.name}</strong>
             <span>
-              {t('next')} · {stamp(upcoming.nextRun!)} · {upcoming.name}
+              {current.status === 'success'
+                ? t('stat', { count: current.added }) + ' · ' + t('changes', { count: current.updated })
+                : t('status.' + current.status)}
             </span>
-          ) : (
-            t('noUpcoming')
-          )}
-        </div>
-      </div>
-      <img className="art" src={cadence} width="1536" height="1024" alt="" />
-    </section>
+            <ArrowUpRight size={15} />
+          </button>
+        </>
+      ) : (
+        <p className="muted">{t(data.jobs.length ? 'runs.none' : 'empty')}</p>
+      )}
+      <NextRun jobs={data.jobs} />
+    </PageHeader>
   )
 }
 
@@ -96,7 +77,7 @@ export function Findings({ data, open }: OverviewProps) {
         const job = jobs.get(item.jobId)!
         const price = job.fields.find((f) => f.key === 'price' && f.visible)
         return (
-          <article key={item.id} className="finding cursor-pointer" onClick={() => setSelected(item)}>
+          <article key={item.id} className="finding">
             <span>
               <strong>
                 <SourceLink url={data.mode === 'live' ? item.url : undefined}>
@@ -106,8 +87,13 @@ export function Findings({ data, open }: OverviewProps) {
               <small>{job.name}</small>
             </span>
             <span>{price && formatValue(price, item.values.price, i18n.language as Locale)}</span>
-            <time>{stamp(item.firstSeen)}</time>
-            <button aria-label={t('items.details', { title: item.values.title })} aria-haspopup="dialog">
+            <time dateTime={new Date(item.firstSeen).toISOString()}>{stamp(item.firstSeen)}</time>
+            <button
+              className="finding-details"
+              aria-label={t('items.details', { title: item.values.title })}
+              aria-haspopup="dialog"
+              onClick={() => setSelected(item)}
+            >
               <ChevronRight size={16} />
             </button>
           </article>

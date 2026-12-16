@@ -23,18 +23,18 @@
 }
 .run-grid {
   display: grid;
-  grid-template-columns: minmax(160px, 1fr) 116px 76px 60px 60px 48px 80px 120px 18px;
+  grid-template-columns: minmax(160px, 1fr) 125px 78px 65px 70px 58px 98px 120px 18px;
   gap: 10px;
   align-items: center;
   width: 100%;
-  padding: 18px 10px;
+  padding: var(--tc-row-space) 8px;
   text-align: left;
 }
 .run-labels,
 .run-grid small,
 .run-item dt {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 450;
   line-height: 1.5;
 }
@@ -62,6 +62,9 @@
   display: block;
   overflow-wrap: anywhere;
   font-weight: 570;
+}
+.run-grid time small {
+  font: var(--tc-time);
 }
 .run-grid small {
   display: block;
@@ -97,11 +100,11 @@
 }
 .run-state.partial,
 .run-kind.updated {
-  color: #89510c;
+  color: var(--tc-warning-text);
 }
 .run-state.failed,
 .run-error {
-  color: #a52d25;
+  color: var(--tc-error-text);
 }
 .run-chevron {
   color: var(--muted);
@@ -110,7 +113,7 @@
   transform: rotate(90deg);
 }
 .run-snapshot {
-  background: #fff;
+  background: var(--tc-white);
   padding-inline: 20px;
   overflow-wrap: anywhere;
 }
@@ -143,7 +146,7 @@
 .run-kind {
   display: inline-block;
   min-width: 106px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
   font-weight: 550;
   padding-right: 8px;
@@ -171,7 +174,7 @@
   display: flex;
   margin: 20px auto;
 }
-@container (max-width: 860px) {
+@container (max-width: 940px) {
   .run-labels {
     display: none;
   }

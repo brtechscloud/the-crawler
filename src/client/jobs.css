@@ -1,0 +1,328 @@
+.jobs-tools,
+.job-tabs,
+.row-actions,
+.job-name,
+.job-row .row-state {
+  display: flex;
+  align-items: center;
+}
+.jobs-tools:empty {
+  display: none;
+}
+.jobs-tools {
+  gap: 24px;
+  margin: 0 0 32px;
+}
+.jobs-tools .search-field {
+  width: min(28%, 306px);
+  margin-left: auto;
+}
+.job-tabs {
+  gap: clamp(20px, 3vw, 44px);
+  margin-right: auto;
+}
+.job-tabs button {
+  min-height: 44px;
+  font-size: 17px;
+  border-bottom: 2px solid transparent;
+  letter-spacing: -0.015em;
+}
+.job-tabs button[aria-pressed='true'] {
+  color: var(--teal);
+  font-weight: 600;
+  border-color: currentColor;
+}
+.job-tabs button:hover {
+  color: var(--teal);
+}
+.job-tabs button span {
+  font-weight: 430;
+}
+.job-table {
+  --columns: minmax(0, 2.4fr) minmax(0, 0.88fr) minmax(0, 1.08fr) minmax(0, 1.03fr) minmax(62px, 0.58fr)
+    minmax(234px, 1.55fr);
+}
+.job-table.is-archive {
+  --columns: minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(150px, 0.95fr);
+}
+.job-headings,
+.job-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: var(--columns);
+  column-gap: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.job-headings {
+  color: var(--muted);
+  font-size: 15px;
+  padding: 12px 0 18px;
+}
+.job-row {
+  padding: var(--tc-row-space) 0;
+  min-height: 108px;
+  font-size: 16px;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+}
+.job-row time {
+  font-variant-numeric: tabular-nums;
+}
+.job-name,
+.job-status {
+  text-align: left;
+  min-width: 0;
+}
+.job-name {
+  gap: 20px;
+}
+.job-name strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 595;
+  letter-spacing: -0.018em;
+}
+.subject-art {
+  width: clamp(62px, 6.25vw, 94px);
+  height: auto;
+  flex: none;
+}
+.job-row small {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.job-row .row-state {
+  gap: 7px;
+}
+.row-state.success svg,
+.row-state.running,
+.row-state.queued {
+  color: var(--tc-success);
+}
+.row-state.partial {
+  color: var(--tc-warning-text);
+}
+.row-state.failed {
+  color: var(--tc-error-text);
+}
+.row-actions {
+  justify-content: space-between;
+  gap: 6px;
+}
+.row-actions .run-job-now {
+  color: var(--teal);
+  font-size: 16px;
+  padding-inline: 0 8px;
+  gap: 8px;
+  font-weight: 450;
+}
+.row-actions .run-job-now:not(:disabled):hover {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.row-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.job-history {
+  margin: 24px 0 0 auto;
+  min-height: 36px;
+  font-size: 16px;
+}
+.empty .link {
+  margin-top: 8px;
+}
+@media (min-width: 1251px) {
+  .job-tabs button,
+  .job-name strong {
+    font-size: 18px;
+  }
+  .row-actions .run-job-now,
+  .jobs-tools .btn.primary {
+    font-size: 17px;
+  }
+  .jobs-tools .btn.primary {
+    padding-inline: 22px;
+  }
+}
+@media (max-width: 1250px) {
+  .job-row {
+    font-size: 15px;
+  }
+  .job-name {
+    gap: 14px;
+  }
+  .job-name strong,
+  .row-actions .run-job-now {
+    font-size: 15px;
+  }
+  .job-headings,
+  .job-row {
+    column-gap: 12px;
+  }
+  .job-headings {
+    font-size: 14px;
+  }
+  .job-table {
+    --columns: minmax(0, 2.2fr) minmax(0, 0.9fr) minmax(130px, 1fr) minmax(130px, 1fr) 58px 214px;
+  }
+  .job-row small {
+    font-size: 13px;
+  }
+}
+@media (max-width: 1050px) {
+  .job-tabs {
+    gap: 20px;
+  }
+  .job-tabs button {
+    font-size: 15px;
+  }
+  .jobs-tools {
+    gap: 16px;
+  }
+  .job-headings {
+    display: none;
+  }
+  .job-list {
+    border-top: 1px solid var(--line);
+  }
+  .job-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) 52px;
+    gap: 16px;
+    align-items: start;
+  }
+  .job-name {
+    grid-column: 1/3;
+    grid-row: 1;
+  }
+  .row-actions {
+    grid-column: 3/5;
+    grid-row: 1;
+    justify-content: end;
+    align-self: center;
+  }
+  .job-row .switch {
+    grid-row: 2;
+    grid-column: 4;
+  }
+  .row-label {
+    display: block;
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+}
+@media (max-width: 840px) {
+  .jobs-tools {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+  .jobs-tools .search-field {
+    width: 100%;
+    min-width: 0;
+  }
+  .job-tabs {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 680px) {
+  .jobs-tools.archive-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .job-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px 12px;
+    font-size: 14px;
+  }
+  .job-name {
+    grid-column: 1/3;
+    gap: 16px;
+    padding-right: 58px;
+    align-self: center;
+  }
+  .subject-art {
+    width: 62px;
+  }
+  .job-row .switch {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+    align-self: center;
+  }
+  .cadence {
+    grid-row: 2;
+    grid-column: 1/-1;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .cadence .row-label {
+    margin-bottom: 0;
+  }
+  .job-status {
+    grid-column: 1;
+  }
+  .row-actions {
+    grid-column: 1/-1;
+    grid-row: auto;
+    justify-content: start;
+    gap: 14px;
+  }
+  .row-actions .run-job-now {
+    margin-right: auto;
+  }
+  .job-history {
+    font-size: 15px;
+  }
+  .job-tabs {
+    gap: 16px;
+    justify-content: space-between;
+    width: 100%;
+  }
+  .job-tabs button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 420px) {
+  .job-tabs button {
+    font-size: 13px;
+  }
+  .job-tabs {
+    gap: 6px;
+  }
+  .job-name {
+    gap: 10px;
+  }
+  .jobs-tools {
+    gap: 10px;
+  }
+  .jobs-tools .search-field input[type='search'] {
+    font-size: 14px;
+    padding-left: 34px;
+  }
+  .jobs-tools .entry-control:not(:has(.dictate)) input[type='search'] {
+    padding-right: 4px;
+  }
+  .jobs-tools .entry-control > svg {
+    width: 16px;
+    left: 10px;
+  }
+  .subject-art {
+    width: 50px;
+  }
+  .job-row {
+    font-size: 13px;
+  }
+}

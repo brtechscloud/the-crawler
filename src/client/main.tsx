@@ -1,3 +1,4 @@
+import './validation'
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles.css'
@@ -15,7 +16,13 @@ function Demo() {
 const live = location.pathname === '/live' || location.pathname === '/live/'
 createRoot(document.getElementById('root')!).render(
   live ? (
-    <Suspense>
+    <Suspense
+      fallback={
+        <div className="wrap loading" role="status">
+          The Crawler…
+        </div>
+      }
+    >
       <Live />
     </Suspense>
   ) : (

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CrawlerAgent } from '../worker/agent'
 import type { Snapshot } from '../shared/types'
+import { PageHeader } from './Controls'
 import { App } from './App'
 import { SeoMonitor } from './SeoMonitor'
 
@@ -41,8 +42,9 @@ export default function Live() {
     const disconnected = failed || !!agent.connectionError
     return (
       <main className="wrap space-y-4 py-16" role="status">
-        <h1>The Crawler</h1>
-        <p>{t(disconnected ? 'offline' : 'connection')}</p>
+        <PageHeader title="The Crawler" scene={disconnected ? 'error' : 'empty'} compact>
+          <p>{t(disconnected ? 'offline' : 'connection')}</p>
+        </PageHeader>
         {disconnected && (
           <button className="btn" onClick={() => location.reload()}>
             {t('retry')}

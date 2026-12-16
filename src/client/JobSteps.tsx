@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { JobInput } from '../shared/types'
 import { sourceLabel } from './JobSources'
+import { useIntervalLabel } from './time'
 
 export const steps = ['general', 'sources', 'fields', 'schedule'] as const
 
@@ -32,13 +33,18 @@ export function JobSteps({ step, go, draft, searchEnabled }: StepProps) {
       </div>
     )
 
-  const mins = draft.intervalMinutes
-  const interval =
-    mins % 1440 === 0
-      ? t('days', { count: mins / 1440 })
-      : mins % 60 === 0
-        ? t('hours', { count: mins / 60 })
-        : t('minutes', { count: mins })
+  return <ReviewSteps draft={draft} go={go} step={step} labels={labels} searchEnabled={searchEnabled} />
+}
+
+function ReviewSteps({
+  step,
+  go,
+  draft,
+  searchEnabled,
+  labels,
+}: Required<StepProps> & { labels: string[] }) {
+  const { t } = useTranslation()
+  const interval = useIntervalLabel(draft.intervalMinutes)
   const filters = draft.filters.map(({ key, op, value }) => {
     const field = draft.fields.find((f) => f.key === key)
     const operator = op === 'lte' ? '≤' : op === 'gte' ? '≥' : t('editor.' + op)

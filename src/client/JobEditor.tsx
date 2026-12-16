@@ -1,13 +1,15 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TemplateEditor } from './TemplateEditor'
 import { JobSources } from './JobSources'
 import { JobSteps, steps } from './JobSteps'
 import { marketplaceIntent, updateMarketplaceUrls } from '../shared/market-intent'
 import { TextEntry } from './TextEntry'
+import { PageHeader, Toggle } from './Controls'
+import { useIntervalLabel, useTime } from './time'
 import { DiscoveryNotice } from './DiscoveryNotice'
 import { Fields } from './Fields'
-import { AlertCircle, ArrowLeft, ArrowRight, Check } from 'lucide-react'
+import { AlertCircle, ArrowLeft, ArrowRight, Check, Clock3 } from 'lucide-react'
 import type { Job, JobInput, Locale, Snapshot } from '../shared/types'
 import { coreFields, newJob, ready, validateJob } from '../shared/model'
 import './editor.css'
@@ -64,79 +66,158 @@ function General({ input, update }: SectionProps) {
   )
 }
 
+type ScheduleProps = SectionProps & {
+  available: boolean
+  canActivate: boolean
+  searchEnabled: boolean
+}
+
 function Schedule({
   input,
   update,
   available,
   canActivate,
-}: SectionProps & { available: boolean; canActivate: boolean }) {
+  searchEnabled,
+  compact = false,
+}: ScheduleProps & { compact?: boolean }) {
   const { t } = useTranslation()
   return (
     <section className="je-panel">
       {canActivate && (
         <div className="je-stack">
-          <label className="je-check">
-            <input
-              type="checkbox"
+          <div className="je-auto">
+            <Toggle
+              label={t('editor.enabled')}
               checked={input.enabled && available}
               disabled={!available}
-              onChange={(e) => update({ enabled: e.target.checked })}
+              onClick={() => update({ enabled: !input.enabled })}
             />
-            {t('editor.enabled')}
-          </label>
-          <p className="je-hint">{t(available ? 'editor.manual' : 'editor.topicHint')}</p>
+            <span>{t('editor.enabled')}</span>
+          </div>
+          {(!available || !compact) && (
+            <p className="je-hint">
+              {t(
+                available
+                  ? 'editor.manual'
+                  : searchEnabled || input.urls.some((url) => url.includes('{query}'))
+                    ? 'editor.topicHint'
+                    : 'editor.needsSource',
+              )}
+            </p>
+          )}
         </div>
       )}
-      <div className="je-grid">
-        <label>
-          {t('editor.interval')}
-          <input
-            type="number"
-            aria-label={t('editor.interval')}
-            min={1}
-            max={43200}
-            required
-            value={input.intervalMinutes || ''}
-            onChange={(e) => update({ intervalMinutes: Number(e.target.value) })}
-          />
-          <span className="je-hint">{t('editor.intervalHint')}</span>
-        </label>
-        <label>
-          {t('editor.scheduleRuns')}
-          <input
-            type="number"
-            min={1}
-            max={365}
-            aria-label={t('editor.scheduleRuns')}
-            placeholder={t('editor.noLimit')}
-            value={input.scheduleRuns ?? ''}
-            onChange={(e) =>
-              update({ scheduleRuns: e.target.value ? Number(e.target.value) : undefined })
-            }
-          />
-          <span className="je-hint">{t('editor.runsHint')}</span>
-        </label>
-      </div>
-      <div className="je-chips">
-        {Object.entries(intervals).map(([minutes, label]) => (
-          <button
-            type="button"
-            key={minutes}
-            aria-pressed={Number(minutes) === input.intervalMinutes}
-            className="btn"
-            onClick={() => update({ intervalMinutes: Number(minutes) })}
-          >
-            {t('editor.' + label)}
-          </button>
-        ))}
-      </div>
-      <p className="je-hint">{t('editor.scheduleHint')}</p>
+      {(!compact || (input.enabled && available)) && (
+        <div className={compact ? 'je-stack' : 'je-grid'}>
+          <label>
+            {t('editor.interval')}
+            <input
+              type="number"
+              aria-label={t('editor.interval')}
+              min={1}
+              max={43200}
+              required
+              value={input.intervalMinutes || ''}
+              onChange={(e) => update({ intervalMinutes: Number(e.target.value) })}
+            />
+            {!compact && <span className="je-hint">{t('editor.intervalHint')}</span>}
+          </label>
+
+          {!compact && (
+            <label>
+              {t('editor.scheduleRuns')}
+              <input
+                type="number"
+                min={1}
+                max={365}
+                aria-label={t('editor.scheduleRuns')}
+                placeholder={t('editor.noLimit')}
+                value={input.scheduleRuns ?? ''}
+                onChange={(e) =>
+                  update({ scheduleRuns: e.target.value ? Number(e.target.value) : undefined })
+                }
+              />
+              <span className="je-hint">{t('editor.runsHint')}</span>
+            </label>
+          )}
+        </div>
+      )}
+      {!compact && (
+        <>
+          <div className="je-chips">
+            {Object.entries(intervals).map(([minutes, label]) => (
+              <button
+                type="button"
+                key={minutes}
+                aria-pressed={Number(minutes) === input.intervalMinutes}
+                className="btn"
+                onClick={() => update({ intervalMinutes: Number(minutes) })}
+              >
+                {t('editor.' + label)}
+              </button>
+            ))}
+          </div>
+          <p className="je-hint">{t('editor.scheduleHint')}</p>
+        </>
+      )}
     </section>
   )
 }
 
 function inRange(value: number, max: number) {
   return Number.isInteger(value) && value >= 1 && value <= max
+}
+
+function SchedulePreview({
+  nextRun,
+  onEdit,
+  ...schedule
+}: ScheduleProps & {
+  nextRun?: number | null
+  onEdit?: () => void
+}) {
+  const { t } = useTranslation()
+  const { stamp } = useTime()
+  const minutes = schedule.input.intervalMinutes
+  const label = useIntervalLabel(minutes)
+  const enabled = schedule.available && schedule.input.enabled
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    if (!enabled || nextRun) return
+    setNow(Date.now())
+    const timer = setInterval(() => setNow(Date.now()), 15000)
+    return () => clearInterval(timer)
+  }, [enabled, nextRun])
+  const estimated = nextRun ?? now + minutes * 60_000
+  return (
+    <aside className="je-summary" aria-label={t('editor.schedule')}>
+      <h2>
+        <Clock3 size={20} aria-hidden />
+        {t('editor.schedule')}
+      </h2>
+      {onEdit && <Schedule {...schedule} compact />}
+      {!enabled ? (
+        <p>{t('noUpcoming')}</p>
+      ) : !inRange(minutes, 43200) ? (
+        <p role="status">{t('errors.INVALID_INTERVAL')}</p>
+      ) : (
+        <>
+          <strong>{label}</strong>
+          <p>
+            {t(nextRun ? 'next' : 'editor.estimate')}
+            <time dateTime={new Date(estimated).toISOString()}>{stamp(estimated)}</time>
+          </p>
+          <p className="je-hint">{Intl.DateTimeFormat().resolvedOptions().timeZone}</p>
+        </>
+      )}
+      {onEdit && (
+        <button className="link" type="button" onClick={onEdit}>
+          {t('editor.adjustSchedule')}
+          <ArrowRight size={16} aria-hidden />
+        </button>
+      )}
+    </aside>
+  )
 }
 
 const stepForError: Record<string, number> = {
@@ -182,6 +263,8 @@ export function JobEditor({
   const available = ready(clean, searchEnabled) && !localDraft
   const canActivate = !draft && !localDraft
   const last = step === steps.length - 1
+  const showSummary = canActivate && step !== 2
+  const schedule = { input, update, available, canActivate, searchEnabled }
   function update(patch: Partial<JobInput>) {
     onEdit?.()
     if (patch.topic !== undefined && marketplaceIntent(patch.topic).query) {
@@ -195,7 +278,12 @@ export function JobEditor({
   function go(to: number) {
     setStep(to)
     setError('')
-    form.current?.scrollIntoView({ block: 'start' })
+    requestAnimationFrame(() => {
+      form.current?.scrollIntoView({ block: 'start' })
+      form.current
+        ?.querySelector<HTMLButtonElement>('[aria-current="step"]')
+        ?.focus({ preventScroll: true })
+    })
   }
   async function save() {
     if (saving) return
@@ -243,12 +331,12 @@ export function JobEditor({
       }}
     >
       {!draft && (
-        <div className="je-between">
-          <h1 id={heading}>{t(job ? 'editor.edit' : 'editor.new')}</h1>
-          <button type="button" className="btn" disabled={saving} onClick={onCancel}>
+        <PageHeader title={t(job ? 'editor.edit' : 'editor.new')} id={heading} scene="editor" compact>
+          <button type="button" className="link je-cancel" disabled={saving} onClick={onCancel}>
+            <ArrowLeft size={16} />
             {t('editor.cancel')}
           </button>
-        </div>
+        </PageHeader>
       )}
       <fieldset disabled={saving}>
         <JobSteps step={step} go={go} draft={draft ? clean : undefined} searchEnabled={searchEnabled} />
@@ -258,22 +346,31 @@ export function JobEditor({
             {error}
           </div>
         )}
-        {step === 0 && <General input={input} update={update} />}
-        {step === 1 && <JobSources input={input} update={update} searchEnabled={searchEnabled} />}
-        {step === 2 && (
-          <>
-            <Fields
-              input={input}
-              initial={job?.fields ?? coreFields(initial.language)}
-              update={update}
+        <div className={showSummary ? 'je-layout' : 'je-layout je-wide'}>
+          <div className="je-main">
+            {step === 0 && <General input={input} update={update} />}
+            {step === 1 && <JobSources input={input} update={update} searchEnabled={searchEnabled} />}
+            {step === 2 && (
+              <>
+                <Fields
+                  input={input}
+                  initial={job?.fields ?? coreFields(initial.language)}
+                  update={update}
+                />
+                <TemplateEditor input={input} update={update} />
+              </>
+            )}
+            {last && <Schedule {...schedule} />}
+            {searchEnabled && !localDraft && !clean.urls.length && <DiscoveryNotice mode={mode} />}
+          </div>
+          {showSummary && (
+            <SchedulePreview
+              {...schedule}
+              nextRun={job?.intervalMinutes === input.intervalMinutes ? job.nextRun : null}
+              onEdit={last ? undefined : () => go(steps.length - 1)}
             />
-            <TemplateEditor input={input} update={update} />
-          </>
-        )}
-        {step === 3 && (
-          <Schedule input={input} update={update} available={available} canActivate={canActivate} />
-        )}
-        {searchEnabled && !localDraft && !clean.urls.length && <DiscoveryNotice mode={mode} />}
+          )}
+        </div>
         <div className="je-footer">
           {localDraft ? (
             <p className="je-hint">

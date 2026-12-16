@@ -1,18 +1,9 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  Globe2,
-  LogOut,
-  Plus,
-  RotateCcw,
-  Settings2,
-  X,
-} from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Check, LogOut, Plus, RotateCcw, X } from 'lucide-react'
 import type { Commands, Snapshot } from '../shared/types'
-import logo from '../../brand/logo.svg'
+import { AppHeader, Language, type Page } from './Header'
+import { ConfirmationDialog, PageHeader } from './Controls'
 import { Button } from './Button'
 import { Activity, Findings } from './Overview'
 import { Jobs } from './Jobs'
@@ -23,8 +14,6 @@ import { JobPrompt } from './JobPrompt'
 
 const JobEditor = lazy(async () => ({ default: (await import('./JobEditor')).JobEditor }))
 
-const sections = ['overview', 'jobs', 'results', 'history', 'archive', 'seo'] as const
-type Page = (typeof sections)[number] | 'settings' | 'edit'
 interface Props {
   data: Snapshot
   commands: Commands
@@ -32,25 +21,9 @@ interface Props {
   monitor?: ReactNode
 }
 
-function Language() {
-  const { i18n, t } = useTranslation()
-  return (
-    <label className="language">
-      <Globe2 size={16} />
-      <select
-        aria-label={t('language')}
-        value={i18n.language}
-        onChange={(e) => void i18n.changeLanguage(e.target.value)}
-      >
-        <option value="ro">RO</option>
-        <option value="en">EN</option>
-      </select>
-    </label>
-  )
-}
-
 function Settings({ data, reset, commands }: Props) {
   const { t } = useTranslation()
+  const [resetting, setResetting] = useState(false)
   return (
     <section className="preferences">
       <div>
@@ -74,15 +47,20 @@ function Settings({ data, reset, commands }: Props) {
       {data.mcpKeys && commands.setMcpKey && <McpAccess keys={data.mcpKeys} save={commands.setMcpKey} />}
       {reset && (
         <div>
-          <Button
-            onClick={() => {
-              if (confirm(t('resetConfirm'))) reset()
-            }}
-          >
+          <Button aria-haspopup="dialog" onClick={() => setResetting(true)}>
             <RotateCcw size={15} />
             {t('reset')}
           </Button>
         </div>
+      )}
+      {reset && resetting && (
+        <ConfirmationDialog
+          title={t('reset')}
+          message={t('resetConfirm')}
+          action={t('reset')}
+          onConfirm={reset}
+          onCancel={() => setResetting(false)}
+        />
       )}
       {data.mode === 'live' && !import.meta.env.DEV && (
         <form method="post" action="/live/logout">
@@ -107,6 +85,9 @@ export function App({ data, commands, reset, monitor }: Props) {
     setJobId(id)
     setPage(target)
     window.scrollTo(0, 0)
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>('main.workspace')?.focus({ preventScroll: true }),
+    )
   }
   useEffect(() => {
     if (!notice) return
@@ -126,47 +107,8 @@ export function App({ data, commands, reset, monitor }: Props) {
   }
   return (
     <>
-      <header className="mast">
-        <div className="wrap">
-          <button className="wordmark" onClick={() => open('overview')}>
-            <img src={logo} alt="The Crawler" />
-          </button>
-          <nav className={monitor ? 'private-nav' : undefined}>
-            {sections
-              .filter((section) => section !== 'seo' || monitor)
-              .map((section) => (
-                <button
-                  key={section}
-                  aria-current={page === section ? 'page' : undefined}
-                  onClick={() => open(section)}
-                >
-                  {section === 'seo' ? 'SEO' : t(section)}
-                </button>
-              ))}
-          </nav>
-          <div className="utilities">
-            <button
-              className="mode"
-              data-short={data.mode === 'demo' ? 'Demo' : data.mode === 'mock' ? 'Local' : 'Live'}
-              title={t(data.mode + 'Hint')}
-              onClick={() => open('settings')}
-            >
-              <i />
-              {t(data.mode)}
-            </button>
-            <Language />
-            <Button
-              variant="icon"
-              title={t('settings')}
-              aria-label={t('settings')}
-              onClick={() => open('settings')}
-            >
-              <Settings2 size={19} />
-            </Button>
-          </div>
-        </div>
-      </header>
-      <main className="wrap workspace">
+      <AppHeader page={page} open={open} mode={data.mode} showMonitor={!!monitor} />
+      <main className="wrap workspace" tabIndex={-1}>
         {overview && <Activity data={data} open={open} />}
         {overview && (
           <JobPrompt
@@ -176,12 +118,12 @@ export function App({ data, commands, reset, monitor }: Props) {
             onSaved={finishProposal}
           />
         )}
-        {!overview && page !== 'edit' && page !== 'seo' && (
-          <div className="section-title">
-            <h1>{t(page)}</h1>
-            {page === 'jobs' && create}
-          </div>
+        {(page === 'history' || page === 'results') && (
+          <PageHeader title={t(page)} scene={page} compact>
+            <p>{t(page + 'Intro')}</p>
+          </PageHeader>
         )}
+        {page === 'settings' && <PageHeader title={t(page)} compact />}
         {overview && (
           <div className="section-title">
             <h2>
@@ -191,7 +133,15 @@ export function App({ data, commands, reset, monitor }: Props) {
           </div>
         )}
         {(page === 'overview' || page === 'jobs' || page === 'archive') && (
-          <Jobs key={page} view={page} data={data} commands={commands} open={open} notify={notify} />
+          <Jobs
+            key={page}
+            view={page}
+            data={data}
+            commands={commands}
+            open={open}
+            notify={notify}
+            create={create}
+          />
         )}
         {overview && all.length > 5 && (
           <button className="link mt-4" onClick={() => open('jobs')}>
