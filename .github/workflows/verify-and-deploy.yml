@@ -33,6 +33,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+        env:
+          SEO_SERVICE: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.SEO_SERVICE || '' }}
       - run: npx playwright install --with-deps chromium --no-shell
       - run: npm run test:e2e
       - name: Deploy production Worker

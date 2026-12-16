@@ -21,6 +21,10 @@ export default defineConfig(({ command, mode, isPreview }) => {
             delete config.ai
             delete config.browser
           }
+          const service = process.env.SEO_SERVICE?.trim()
+          if (command === 'build' && mode === 'production' && service) {
+            config.services = [...(config.services ?? []), { binding: 'SEO', service }]
+          }
           config.vars = {
             ...config.vars,
             MODE: mock ? 'mock' : 'live',

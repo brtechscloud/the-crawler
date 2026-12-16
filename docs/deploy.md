@@ -18,7 +18,9 @@ Use your own fork, Cloudflare account and GitHub OAuth app. The [workflow](../.g
 
 ### Optional SEO monitor
 
-The private dashboard reads `GET /live/seo` only when the owner opens the monitor. It shows an unavailable state until a private reporting Worker is approved and connected through a Cloudflare service binding named `SEO`. The binding is intentionally absent from the default configuration. It must accept `GET https://seo.internal/v1/report` and return [the version 1 contract](../src/shared/seo.ts). No browser cookies or request parameters are forwarded. Local development and the public demo never access this service.
+The dashboard reads `GET /live/seo` only when the owner opens the monitor. To connect it, first deploy your private reporting Worker in the same account. Save its name as the optional Actions secret `SEO_SERVICE`. The next production build adds the [Cloudflare service binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/http/) named `SEO`. Omit the secret to leave the monitor disconnected.
+
+The service must accept `GET https://seo.internal/v1/report` and return [the version 1 contract](../src/shared/seo.ts) as JSON with `Cache-Control: no-store`. No browser cookies or request parameters are forwarded. Local development and the public demo never access this service.
 
 ### Cost and privacy
 
@@ -41,7 +43,9 @@ Folosește propriul fork, contul tău Cloudflare și o aplicație GitHub OAuth d
 
 ### Monitor SEO opțional
 
-Panoul privat cere raportul prin `GET /live/seo` doar când proprietarul deschide monitorul. Raportul rămâne indisponibil până la aprobarea și conectarea unui Worker privat printr-o legătură Cloudflare de tip serviciu numită `SEO`. Configurația implicită omite această legătură. Serviciul trebuie să accepte `GET https://seo.internal/v1/report` și să întoarcă datele în [formatul versiunii 1](../src/shared/seo.ts). Cererea internă nu include cookie-uri sau parametri din browser. Serverul local și demo-ul public nu accesează acest serviciu.
+Panoul privat cere raportul prin `GET /live/seo` doar când proprietarul deschide monitorul. Pentru conectare, publică întâi serviciul privat de raportare în același cont. Salvează numele Worker-ului ca secret opțional `SEO_SERVICE` în GitHub Actions. Următoarea versiune de producție va include [legătura Cloudflare](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/http/) numită `SEO`. Fără acest secret, monitorul rămâne neconectat.
+
+Serviciul trebuie să accepte `GET https://seo.internal/v1/report` și să întoarcă datele în [formatul versiunii 1](../src/shared/seo.ts), ca JSON cu `Cache-Control: no-store`. Cererea internă nu include cookie-uri sau parametri din browser. Serverul local și demo-ul public nu accesează acest serviciu.
 
 ### Costuri și confidențialitate
 

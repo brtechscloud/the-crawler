@@ -34,7 +34,7 @@ The homepage calls the same preview function as MCP without sending bearer keys 
 
 Only the Worker can issue a session or revoke it. The Agent's expiry schedule is also the revocation record. Never expose session methods through `@callable()`. Check that sign-out closes a second tab when touching auth, routing or browser headers.
 
-The SEO monitor is a separate owner-only read. Check the GitHub session and its revocation record before calling the optional `SEO` binding. Accept only the fixed report endpoint and the fields in `src/shared/seo.ts`. Keep reports out of logs, storage, Agent snapshots, MCP and the demo.
+The SEO monitor is a separate owner-only read. Check the GitHub session and its revocation record before calling the optional `SEO` binding. Only a production build may resolve its target from `SEO_SERVICE`. Accept only the fixed report endpoint and the fields in `src/shared/seo.ts`. Keep reports out of logs, storage, Agent snapshots, MCP and the demo.
 
 Production deploys through GitHub Actions on `main` using Vite's generated Worker configuration in `dist/the_crawler/wrangler.json`. Keep the Cloudflare Vite plugin on v1 with Wrangler 4 until the build and deploy toolchains migrate together. Never supply secrets to pull requests. Preserve the SQLite class name and migrations on upgrades.
 
