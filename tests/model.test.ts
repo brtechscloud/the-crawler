@@ -6,15 +6,15 @@ const job = { ...newJob('ro'), name: 'Cameras', topic: 'film' }
 
 it('limits the model to a proposal and preserves only user-supplied sources', async () => {
   const url = 'https://example.com/offers'
-  const input = 'Used cameras under $500 every 2 hours on ' + url
+  const input = 'Used cameras under $500 every 2 hours on ' + url + '. Include a field for lens type.'
   const args = {
     name: 'Cameras',
     topic: 'Used cameras',
     language: 'en',
-    intervalMinutes: 120,
+    intervalMinutes: 60,
     instructions: '',
-    filters: [{ key: 'price', op: 'lte', value: '500' }],
-    currency: 'USD',
+    filters: [],
+    currency: 'RON',
     fields: [],
   }
   const result = await previewPrompt(input, 'en', true, {
@@ -26,8 +26,16 @@ it('limits the model to a proposal and preserves only user-supplied sources', as
   })
   expect(result).toMatchObject({
     source: 'cloud',
-    job: { name: 'Cameras', urls: [url], enabled: false },
+    job: {
+      name: 'Used cameras',
+      urls: [url],
+      enabled: false,
+      intervalMinutes: 120,
+      filters: [{ key: 'price', op: 'lte', value: '500' }],
+    },
   })
+  expect(result.job.fields.find((field) => field.key === 'price')?.format).toBe('USD')
+  expect(result.job.fields.at(-1)?.label).toBe('Lens type')
   const fallback = await previewPrompt(input, 'en', true, {
     source: 'cloud',
     run: async () => ({ ...args, urls: ['https://other.example.com'], enabled: true }),

@@ -1,5 +1,4 @@
 import type { JobProposal } from './job-proposal'
-import type { Locale } from './types'
 
 const request = new RegExp(
   '^(?:(?:please|te rog)[, ]+)?(?:' +
@@ -53,9 +52,12 @@ function currencyCode(unit: string) {
   return 'USD'
 }
 
+const extraField =
+  /(?:include|add|adaug[ăa]) (?:a |un )?(?:field for|c[âa]mp pentru) ([\p{L}\d -]{1,60}?)(?=[.,;:!?]| (?:and|[șs]i|with|cu) |$)/giu
+
 /** Strip only recognized controls. Keep the remaining criteria as free text for the editor. */
-export function localProposal(text: string, language: Locale): JobProposal {
-  const proposal: JobProposal = { name: '', topic: '', language }
+export function localProposal(text: string): JobProposal {
+  const proposal: JobProposal = { name: '', topic: '' }
   const topic = text
     .normalize()
     .replace(/\s+/g, ' ')
@@ -81,6 +83,21 @@ export function localProposal(text: string, language: Locale): JobProposal {
       const value = Number(raw.replace(/[., ](?=\d{3}(?!\d))/g, '').replace(',', '.'))
       proposal.filters ??= []
       proposal.filters.push({ key: 'price', op: minimum.test(op) ? 'gte' : 'lte', value })
+      return ''
+    })
+    .replace(extraField, (phrase: string, raw: string) => {
+      const label = raw.trim()
+      const key = label
+        .normalize('NFD')
+        .replace(/\p{M}/gu, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .slice(0, 48)
+      if (!/^[a-z]/.test(key) || key in Object.prototype || key === 'prototype') return phrase
+      if (['title', 'price', 'url', 'summary', 'titlu', 'pret', 'rezumat'].includes(key)) return ''
+      proposal.fields ??= []
+      if (!proposal.fields.some((f) => f.key === key))
+        proposal.fields.push({ key, label: label.charAt(0).toUpperCase() + label.slice(1) })
       return ''
     })
     .replace(/\s+/g, ' ')

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { previewJob, proposalSchema } from './job-proposal'
+import { previewJob, proposalSchema, type JobProposal } from './job-proposal'
 import { localProposal } from './local-prompt'
 import { publicUrl } from './model'
 import type { Locale, PromptPreview } from './types'
@@ -39,18 +39,37 @@ export function modelSchema() {
 export function modelInstructions(language: Locale) {
   return [
     'Prepare arguments for preview_job from a listing search request. Return one JSON object.',
-    'Use a short name and a searchable topic including location. Preserve other criteria in instructions.',
+    'Use a short name and searchable topic including location, both in the original language, without prices or schedules. Preserve other criteria in instructions.',
     'Use the requested result language or default to ' +
       language +
       '. Keep the topic in its original language.',
     'Set intervalMinutes to 60 unless specified. Daily is 1440. Write an empty string for unspecified instructions or currency.',
-    'Price filters use gte/lte/eq, plain numeric strings and a separate ISO currency (lei is RON). Title filters use contains/excludes.',
-    'Only add explicitly requested extra fields with snake_case keys. Title, url, price and summary are built in.',
+    'Price limits belong in filters with key price, op gte/lte/eq and a plain numeric string. Use the specified ISO currency. Title filters use contains/excludes.',
+    'For every requested extra field, add an entry in fields with a snake_case key, label and type. Title, url, price and summary are built in.',
     'Use empty arrays when absent. Never invent URLs, criteria or amounts.',
   ].join(' ')
 }
 
 type Model = (text: string, language: Locale) => Promise<unknown>
+
+// Explicit controls outrank guesses. In particular a model may drop a filter
+// or choose a plausible but different currency even with valid JSON.
+function reconcile(draft: z.infer<typeof modelProposal>, explicit: JobProposal): JobProposal {
+  const filters = explicit.filters
+    ? [...explicit.filters, ...draft.filters.filter((filter) => filter.key !== 'price')]
+    : draft.filters
+  const wrongCurrency = explicit.currency && draft.currency && draft.currency !== explicit.currency
+  return {
+    ...draft,
+    name: wrongCurrency ? explicit.name : draft.name,
+    topic: wrongCurrency ? explicit.topic : draft.topic,
+    intervalMinutes: explicit.intervalMinutes ?? draft.intervalMinutes,
+    currency: explicit.currency ?? draft.currency,
+    language: explicit.language ?? draft.language,
+    fields: draft.fields.length ? draft.fields : explicit.fields,
+    filters,
+  }
+}
 
 export async function previewPrompt(
   prompt: string,
@@ -78,11 +97,19 @@ export async function previewPrompt(
     .trim()
   if (urls.length > 3) throw new Error('INVALID_URL')
 
+  const explicit = localProposal(text)
+  if (
+    explicit.intervalMinutes !== undefined &&
+    (explicit.intervalMinutes < 1 || explicit.intervalMinutes > 43200)
+  )
+    throw new Error('INVALID_INTERVAL')
+
   if (model && text) {
     try {
       const raw = await model.run(text, language)
       if (raw != null) {
-        const proposal = modelProposal.parse(typeof raw === 'string' ? JSON.parse(raw) : raw)
+        const draft = modelProposal.parse(typeof raw === 'string' ? JSON.parse(raw) : raw)
+        const proposal = reconcile(draft, explicit)
         return { ...previewJob({ ...proposal, urls }, searchEnabled), source: model.source }
       }
     } catch {
@@ -90,13 +117,7 @@ export async function previewPrompt(
     }
   }
 
-  const proposal = localProposal(text, language)
-  if (
-    proposal.intervalMinutes !== undefined &&
-    (proposal.intervalMinutes < 1 || proposal.intervalMinutes > 43200)
-  )
-    throw new Error('INVALID_INTERVAL')
-  if (!proposal.name && urls.length) proposal.name = new URL(urls[0]).hostname.slice(0, 120)
-  if (!proposal.name) throw new Error('INVALID_JOB')
-  return { ...previewJob({ ...proposal, urls }, searchEnabled), source: 'rules' }
+  if (!explicit.name && urls.length) explicit.name = new URL(urls[0]).hostname.slice(0, 120)
+  if (!explicit.name) throw new Error('INVALID_JOB')
+  return { ...previewJob({ language, ...explicit, urls }, searchEnabled), source: 'rules' }
 }

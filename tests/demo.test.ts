@@ -15,8 +15,8 @@ it('previews a Romanian request offline and saves only on confirmation', async (
   const { commands, snapshot } = createDemo()
   const before = snapshot()
   const preview = await commands.previewPrompt(
-    'Creează un job pentru biciclete de oraș din București, cu preț maxim de 1.500 lei, rezumate în română și verificare la fiecare 6 ore.',
-    'ro',
+    'Creează un job pentru biciclete de oraș din București, cu preț maxim de 1.500 lei, la fiecare 6 ore. Adaugă un câmp pentru mărimea cadrului și rezumate în română.',
+    'en',
   )
   expect(preview).toMatchObject({
     source: 'rules',
@@ -29,6 +29,8 @@ it('previews a Romanian request offline and saves only on confirmation', async (
     },
   })
   expect(preview.job.fields.find((f) => f.key === 'price')?.format).toBe('RON')
+  expect(preview.job.language).toBe('ro')
+  expect(preview.job.fields.at(-1)?.label).toBe('Mărimea cadrului')
   expect(snapshot()).toBe(before)
   await commands.createPausedJob(preview.job)
   await commands.createPausedJob(preview.job)
