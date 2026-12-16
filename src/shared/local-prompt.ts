@@ -115,8 +115,8 @@ export function localProposal(text: string): JobProposal {
     .replace(/(?:^| )(?:and|[șs]i|from|on|de pe|pe|din|at)$/iu, '')
     .trim()
 
-  proposal.name = (topic.charAt(0).toUpperCase() + topic.slice(1)).slice(0, 120)
-  proposal.topic = topic.slice(0, 300)
-  if (topic.length > 300) proposal.instructions = topic.slice(0, 2000)
+  // Keep the entire remainder until the preview has separated search terms
+  // from instructions. The editor must warn about any length constraints.
+  proposal.topic = topic
   return proposal
 }

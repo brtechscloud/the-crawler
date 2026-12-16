@@ -10,10 +10,10 @@ export async function propose(ai: Env['AI'], text: string, language: Locale) {
         { role: 'user', content: text },
       ],
       temperature: 0,
-      max_tokens: 512,
+      max_tokens: 768,
       response_format: { type: 'json_schema', json_schema: modelSchema() },
     },
-    { signal: AbortSignal.timeout(12_000) },
+    { signal: AbortSignal.timeout(18_000) },
   )
   return typeof result === 'object' && 'response' in result ? result.response : result
 }
