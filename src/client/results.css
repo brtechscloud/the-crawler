@@ -73,13 +73,16 @@
   padding: 14px 12px;
   white-space: nowrap;
 }
-.results-scroll td span {
+.results-scroll td span,
+.results-scroll td .source-link {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+.results-scroll td span {
   min-width: 76px;
   max-width: 190px;
 }
@@ -141,6 +144,11 @@
   color: var(--teal);
   text-decoration: underline;
   text-underline-offset: 0.18em;
+}
+.source-link {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
 }
 .source-link:hover {
   text-decoration-thickness: 2px;
