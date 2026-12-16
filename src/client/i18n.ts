@@ -258,10 +258,22 @@ const ro = {
   },
 }
 
-const preference = localStorage.getItem('tc:language') || navigator.language
+const languageKey = 'tc:language'
+let preference = navigator.language
+try {
+  preference = localStorage.getItem(languageKey) || preference
+} catch {
+  // Privacy settings can disable storage entirely.
+}
 const lng: Locale = preference.toLowerCase().startsWith('ro') ? 'ro' : 'en'
 i18n.on('languageChanged', (lang) => {
   document.documentElement.lang = lang
+  if (!i18n.isInitialized) return
+  try {
+    localStorage.setItem(languageKey, lang)
+  } catch {
+    // Keep the new language for this tab.
+  }
 })
 void i18n.use(initReactI18next).init({
   lng,

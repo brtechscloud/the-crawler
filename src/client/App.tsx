@@ -36,10 +36,7 @@ function Language() {
       <select
         aria-label={t('language')}
         value={i18n.language}
-        onChange={(e) => {
-          localStorage.setItem('tc:language', e.target.value)
-          void i18n.changeLanguage(e.target.value)
-        }}
+        onChange={(e) => void i18n.changeLanguage(e.target.value)}
       >
         <option value="ro">RO</option>
         <option value="en">EN</option>
