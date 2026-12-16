@@ -39,9 +39,16 @@ npm run dev
 
 Deschide adresa afișată de Vite. La rădăcină găsești demo-ul. **La `/live` rulează local agentul real** cu SQLite, programări și anunțuri simulate. Ambele funcționează fără chei. Deschide două file și pornește un job în prima.
 
-### Cu Codex sau Claude Code
+## Cu Codex sau Claude Code
 
-**[Creează joburi dintr-un prompt](docs/mcp.md#creează-un-job-dintr-un-prompt)** prin serverul MCP integrat. Verifică subiectul și filtrele, apoi salvează jobul în pauză. Tu decizi când pornește.
+La `/live`, deschide **Setări → Conectează Codex sau Claude**. Alege **Configurează Codex în trei pași** sau urmează [ghidul MCP](docs/mcp.md#conectarea-aplicației). Nu pune cheia în chat. Apoi încearcă acest prompt.
+
+> În The Crawler, previzualizează jobul „Biciclete București”. Vreau biciclete de oraș din București cu prețul de cel mult 1.500 lei. Adaugă un câmp pentru mărimea cadrului și scrie rezumatele în română. Salvează jobul în pauză, cu un interval de șase ore.
+
+Verifică filtrul și sursele în **Joburi** la `/live`. Doar din dashboard poți alege **Rulează acum** sau **Activează programarea**.
+
+<details>
+<summary>Prompturi pentru configurare și publicare</summary>
 
 **Local**
 
@@ -50,6 +57,8 @@ Deschide adresa afișată de Vite. La rădăcină găsești demo-ul. **La `/live
 **Cloud**
 
 > Urmează docs/deploy.md și publică o copie a proiectului pe Cloudflare. Confirmă contul și domeniul înainte de publicare. Păstrează demo-ul public și /live accesibil doar cu ID-ul meu GitHub. Folosește stocarea securizată pentru secrete și doar planuri gratuite. Verifică ambele adrese.
+
+</details>
 
 ## Cum funcționează
 

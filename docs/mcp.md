@@ -2,17 +2,45 @@
 
 [Română](#creează-un-job-dintr-un-prompt) · [Run locally](../README.md#run-locally)
 
-> Use The Crawler to preview and save a job called “City bikes” for used city bikes in Bucharest. Include a field for frame size and set the interval to six hours. Show me what you saved.
+[Connect Codex or Claude Code](#connect-once-per-client), then try this prompt.
 
-`preview_job` checks the proposal without saving it. `create_job` saves it **paused**. Repeating the request returns the same job, even if you have since switched its schedule on. A different configuration with the same name is rejected. `list_jobs` returns the names, IDs, schedule states and intervals of unarchived jobs.
+> Use The Crawler to preview a job called “Biciclete București” for city bikes in Bucharest priced at most 1,500 RON. Include frame size and write summaries in Romanian. Save it paused with a six-hour interval.
 
-Only the dashboard can start a crawl or enable the schedule. The tools cannot read results or history. If a preview says `ready: false`, add a public HTTPS page before running the job on a server with web search disabled.
+| Tool | What it does |
+| --- | --- |
+| `preview_job` | Validates the proposal and shows the settings without saving or visiting any sites. |
+| `create_job` | Saves a **paused** job. Repeating the same request preserves the existing job and its schedule. A different configuration needs a different name. |
+| `list_jobs` | Lists names, IDs, schedule states and intervals for unarchived jobs. |
+
+Under **Jobs** at `/live`, check the 1,500 RON ceiling, the frame size field and the 360-minute interval. Choose **Run now** for one crawl or **Enable schedule** for recurring runs. Both controls are available only in the dashboard. MCP clients cannot read listings or run history.
+
+On a live run with web search enabled, a topic-only job sends just the topic to Mwmbl. To limit the crawl to specific pages, supply up to three public HTTPS URLs. This skips web search. If the preview returns `ready: false`, add a source in the dashboard before running.
+
+**Check the first run in History.** A ready preview confirms the settings. Search can still return unrelated pages, and sites may block automated visits. If a category page yields no matches, try individual listing URLs under **Edit → Sources & filters**. Check any inferred measurements against the listing.
+
+## Example tool input
+
+The client can pass the same input to `preview_job` and `create_job`.
+
+```json
+{
+  "name": "Biciclete București",
+  "topic": "biciclete de oraș din București",
+  "language": "ro",
+  "currency": "RON",
+  "intervalMinutes": 360,
+  "fields": [{ "key": "frame_size", "label": "Mărimea cadrului", "type": "text" }],
+  "filters": [{ "key": "price", "op": "lte", "value": 1500 }]
+}
+```
 
 ## Connect once per client
 
 1. Open **Settings → Connect Codex or Claude** in [the owner workspace](https://crawler.brtechs.ro/live). For local development or your own deployment, open **your own** `/live` and use the exact `/mcp` URL shown there instead of the example below.
 2. Select **Create key** for your client. Copy it once to a secret manager. Supply the raw value through the environment variable below when launching the client. Never paste the key into a prompt, command line or file.
-3. Restart the client and ask it to list jobs. Keys expire after 30 days and survive dashboard sign-out. Use **Revoke** in Settings to disconnect just that client. Create a fresh key there to reconnect.
+3. Follow the [Codex](#codex) or [Claude Code](#claude-code) instructions below. Restart the client and ask it to list jobs with `list_jobs`.
+
+Keys expire after 30 days and survive dashboard sign-out. Use **Revoke** in Settings to disconnect just that client. Create a fresh key there to reconnect.
 
 ### Codex
 
@@ -40,11 +68,23 @@ Use `CRAWLER_CLAUDE_TOKEN`. Merge this into your trusted project's `.mcp.json`. 
 
 ## Creează un job dintr-un prompt
 
-> Folosește The Crawler ca să verifici și să salvezi jobul „Biciclete București”. Caută biciclete de oraș second-hand în București. Adaugă un câmp pentru mărimea cadrului, scrie rezumatele în română și setează intervalul la șase ore. Arată-mi ce ai salvat.
+[Conectează Codex sau Claude Code](#conectarea-aplicației), apoi încearcă acest prompt.
 
-`preview_job` verifică propunerea fără să o salveze. `create_job` salvează jobul **în pauză**. O cerere identică păstrează jobul și starea programării. Dacă același nume are deja altă configurație, alege un nume nou. `list_jobs` arată numele, identificatorul, starea programării și intervalul fiecărui job nearhivat.
+> În The Crawler, previzualizează jobul „Biciclete București”. Vreau biciclete de oraș din București cu prețul de cel mult 1.500 lei. Adaugă un câmp pentru mărimea cadrului și scrie rezumatele în română. Salvează jobul în pauză, cu un interval de șase ore.
 
-Doar din interfață poți porni o rulare sau activa programarea. Instrumentele nu au acces la rezultate sau istoric. Dacă primești `ready: false` pe un server fără căutare web, adaugă o pagină HTTPS publică înainte de rulare.
+| Instrument | Ce face |
+| --- | --- |
+| `preview_job` | Verifică și afișează propunerea fără să o salveze sau să viziteze site-uri. |
+| `create_job` | Salvează jobul **în pauză**. O cerere identică păstrează jobul existent și starea programării. Pentru o configurație diferită, alege alt nume. |
+| `list_jobs` | Arată numele, identificatorul, starea programării și intervalul fiecărui job nearhivat. |
+
+În **Joburi** la `/live`, verifică limita de 1.500 lei, câmpul pentru mărimea cadrului și intervalul de 360 de minute din [exemplul JSON](#example-tool-input). Alege **Rulează acum** pentru o singură rulare sau **Activează programarea** pentru rulări periodice. Ambele comenzi sunt disponibile doar în dashboard. Clienții MCP nu au acces la rezultate sau la istoricul rulărilor.
+
+La o rulare live fără URL-uri, dacă ai activat căutarea web, agentul trimite la Mwmbl doar subiectul. Pentru a limita căutarea la anumite pagini, indică până la trei URL-uri HTTPS publice. Agentul va sări peste căutarea web. Dacă previzualizarea arată `ready: false`, adaugă o sursă în dashboard înainte de rulare.
+
+**Verifică prima rulare în Istoric.** Previzualizarea confirmă setările. Căutarea poate întoarce pagini irelevante, iar unele site-uri blochează vizitele automate. Dacă o categorie nu aduce rezultate, încearcă pagini de anunțuri individuale în **Editează → Surse și filtre**. Verifică dimensiunile extrase în anunțul original.
+
+### Conectarea aplicației
 
 1. Deschide **Setări → Conectează Codex sau Claude** în [spațiul privat](https://crawler.brtechs.ro/live). Pentru o copie proprie sau locală, intră la `/live` pe serverul tău și înlocuiește adresa din exemplu cu adresa `/mcp` afișată acolo.
 2. Apasă **Creează cheie** pentru clientul ales și copiază cheia într-un manager de parole. O vezi o singură dată. La pornirea clientului, transmite valoarea prin variabila de mediu `CRAWLER_CODEX_TOKEN` sau `CRAWLER_CLAUDE_TOKEN`. Ține cheia în afara conversațiilor, comenzilor și fișierelor.

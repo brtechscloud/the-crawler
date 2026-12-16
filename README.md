@@ -39,9 +39,16 @@ npm run dev
 
 Open the address Vite prints. The root serves the demo. **`/live` runs the real Agent locally** with SQLite, schedules and simulated listings. Both work without keys. Try opening two tabs and starting a job in one.
 
-### With Codex or Claude Code
+## With Codex or Claude Code
 
-**[Create jobs from a prompt](docs/mcp.md)** with the built-in MCP server. Preview a topic and filters, then save a paused job. You decide when to start it.
+Open **Settings → Connect Codex or Claude** at `/live`. Choose **Set up Codex in three steps** or follow the [MCP guide](docs/mcp.md#connect-once-per-client). Keep your key out of chat. Then try this prompt.
+
+> Use The Crawler to preview a job called “Biciclete București” for city bikes in Bucharest priced at most 1,500 RON. Include frame size and write summaries in Romanian. Save it paused with a six-hour interval.
+
+Review the filter and sources under **Jobs** at `/live`. Only the dashboard lets you choose **Run now** or **Enable schedule**.
+
+<details>
+<summary>Prompts for setup and deployment</summary>
 
 **Local**
 
@@ -50,6 +57,8 @@ Open the address Vite prints. The root serves the demo. **`/live` runs the real 
 **Cloud**
 
 > Follow docs/deploy.md to deploy my own copy on Cloudflare. Confirm the target account and hostname before publishing. Keep the demo public and /live restricted to my GitHub ID. Use secret stores and stay on free plans. Verify both routes.
+
+</details>
 
 ## Under the hood
 
