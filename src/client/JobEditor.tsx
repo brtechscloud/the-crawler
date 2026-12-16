@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TemplateMarkdown } from './TemplateMarkdown'
+import { TextEntry } from './TextEntry'
 import { IconButton } from './Button'
 import { FilterEditor } from './FilterEditor'
 import { DiscoveryNotice } from './DiscoveryNotice'
@@ -22,17 +23,15 @@ function General({ input, update }: SectionProps) {
   return (
     <section className="je-panel">
       <div className="je-grid">
-        <label>
-          {t('editor.jobName')}
-          <input
-            required
-            name="name"
-            value={input.name}
-            maxLength={120}
-            placeholder={t('editor.jobNameExample')}
-            onChange={(e) => update({ name: e.target.value })}
-          />
-        </label>
+        <TextEntry
+          label={t('editor.jobName')}
+          required
+          name="name"
+          value={input.name}
+          maxLength={120}
+          placeholder={t('editor.jobNameExample')}
+          onChange={(name) => update({ name })}
+        />
         <label>
           {t('editor.language')}
           <select
@@ -45,29 +44,23 @@ function General({ input, update }: SectionProps) {
           <span className="je-hint">{t('editor.languageHint')}</span>
         </label>
       </div>
-      <label>
-        {t('editor.topic')}
-        <input
-          value={input.topic}
-          aria-label={t('editor.topic')}
-          maxLength={300}
-          placeholder={t('editor.topicExample')}
-          onChange={(e) => update({ topic: e.target.value })}
-        />
-        <span className="je-hint">{t('editor.topicHint')}</span>
-      </label>
-      <label>
-        <span>
-          {t('editor.instructions')} <span className="je-hint">({t('editor.optional')})</span>
-        </span>
-        <textarea
-          rows={4}
-          maxLength={2000}
-          value={input.instructions}
-          placeholder={t('editor.instructionsExample')}
-          onChange={(e) => update({ instructions: e.target.value })}
-        />
-      </label>
+      <TextEntry
+        label={t('editor.topic')}
+        hint={t('editor.topicHint')}
+        value={input.topic}
+        maxLength={300}
+        placeholder={t('editor.topicExample')}
+        onChange={(topic) => update({ topic })}
+      />
+      <TextEntry
+        label={t('editor.instructions')}
+        optional
+        rows={4}
+        maxLength={2000}
+        value={input.instructions}
+        placeholder={t('editor.instructionsExample')}
+        onChange={(instructions) => update({ instructions })}
+      />
     </section>
   )
 }
@@ -197,14 +190,15 @@ function TemplateEditor({ input, update }: SectionProps) {
         </div>
       </div>
       <div className="je-grid">
-        <textarea
+        <TextEntry
           className="je-template"
-          ref={text}
+          textRef={text}
           value={input.template}
           rows={7}
           maxLength={4000}
-          aria-label={t('editor.template')}
-          onChange={(e) => update({ template: e.target.value })}
+          label={t('editor.template')}
+          hideLabel
+          onChange={(template) => update({ template })}
           spellCheck={false}
         />
         <div className="je-preview">

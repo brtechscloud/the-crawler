@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Plus, X } from 'lucide-react'
 import type { Field, FieldType, Filter } from '../shared/types'
 import { IconButton } from './Button'
+import { TextEntry } from './TextEntry'
 
 function operators(type: FieldType): Filter['op'][] {
   if (['text', 'longtext', 'url'].includes(type)) return ['contains', 'excludes', 'eq']
@@ -81,6 +82,17 @@ export function FilterEditor({
                   field?.options.map((value) => <option key={value}>{value}</option>)
                 )}
               </select>
+            ) : type === 'text' || type === 'longtext' ? (
+              <TextEntry
+                key={filter.key}
+                label={t('editor.value')}
+                hideLabel
+                value={filter.value}
+                required
+                placeholder={t('editor.value')}
+                maxLength={300}
+                onChange={(value) => update(i, { value })}
+              />
             ) : (
               <input
                 {...valueProps}

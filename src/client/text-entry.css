@@ -1,0 +1,51 @@
+.text-entry {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.entry-control {
+  position: relative;
+}
+.entry-control > :is(input, textarea) {
+  display: block;
+  width: 100%;
+}
+.entry-control > svg {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.entry-control input[type='search'] {
+  padding-left: 36px;
+}
+.entry-control input:placeholder-shown {
+  text-overflow: ellipsis;
+}
+.text-entry .entry-control:has(.dictate) > :is(input, textarea) {
+  padding-right: 42px;
+}
+.entry-control .dictate {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  color: var(--teal);
+}
+.entry-control .dictate[aria-pressed='true'] {
+  background: var(--mist);
+}
+.entry-status {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--teal);
+  font: 500 13px/18px var(--tc-sans);
+}
+.entry-status svg {
+  flex: none;
+}
+.entry-status[role='alert'] {
+  color: #9e3027;
+}

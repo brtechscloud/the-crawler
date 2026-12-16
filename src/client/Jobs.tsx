@@ -15,11 +15,11 @@ import {
   LoaderCircle,
   Pencil,
   Play,
-  Search,
 } from 'lucide-react'
 import type { Commands, Job, Snapshot } from '../shared/types'
 import { ready } from '../shared/model'
 import { Button } from './Button'
+import { TextEntry } from './TextEntry'
 import { DiscoveryNotice } from './DiscoveryNotice'
 import { useTime } from './time'
 
@@ -213,16 +213,16 @@ export function Jobs({ view, ...props }: Props) {
   return (
     <>
       {view !== 'overview' && all.length > 0 && (
-        <label className="job-search">
-          <Search size={16} />
-          <input
-            aria-label={t('searchJobs')}
+        <div className="mb-5">
+          <TextEntry
+            label={t('searchJobs')}
+            hideLabel
             placeholder={t('searchJobs')}
             value={search}
             type="search"
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={setSearch}
           />
-        </label>
+        </div>
       )}
       {discovery && (
         <div className="mb-3">

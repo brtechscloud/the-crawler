@@ -469,20 +469,6 @@ nav button[aria-current] {
   padding: 9px 12px;
   gap: 10px;
 }
-.job-search {
-  position: relative;
-  display: block;
-  margin-bottom: 20px;
-}
-.job-search svg {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-}
-.job-search input[type='search'] {
-  width: 100%;
-  padding-left: 36px;
-}
 .findings {
   margin-top: 46px;
 }

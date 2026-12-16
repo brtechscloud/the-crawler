@@ -16,18 +16,24 @@
   margin-bottom: 12px;
 }
 .prompt-input {
+  align-items: flex-start;
   background: white;
   padding: 7px 8px 7px 17px;
   border: 1px solid var(--line);
   border-radius: 13px;
   color: var(--teal);
 }
+.prompt-input > svg {
+  margin-top: 10px;
+}
 .prompt-input:focus-within {
   border-color: var(--teal);
   box-shadow: 0 0 0 3px var(--mist);
 }
-.prompt-input input:not([type='checkbox']) {
+.prompt-input .text-entry {
   flex: 1;
+}
+.prompt-input input:not([type='checkbox']) {
   background: transparent;
   border: none;
   padding-inline: 2px;

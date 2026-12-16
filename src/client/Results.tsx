@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TemplateMarkdown, safeLink } from './TemplateMarkdown'
-import { ArrowDown, ArrowUp, ChevronRight, Download, ExternalLink, Search, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronRight, Download, ExternalLink, X } from 'lucide-react'
+import { TextEntry } from './TextEntry'
 import { matches } from '../shared/model'
 import { exportData, formatValue, renderTemplate } from '../shared/output'
 import type { Candidate, Filter, Job, Listing, Locale, Snapshot } from '../shared/types'
@@ -230,16 +231,14 @@ export function Results({
   return (
     <div className="results-view">
       <div className="results-tools">
-        <label>
-          <Search size={16} />
-          <input
-            type="search"
-            aria-label={t('items.search')}
-            placeholder={t('items.search')}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
+        <TextEntry
+          type="search"
+          label={t('items.search')}
+          hideLabel
+          placeholder={t('items.search')}
+          value={query}
+          onChange={setQuery}
+        />
         <select
           aria-label={t('items.job')}
           value={selected?.id ?? ''}

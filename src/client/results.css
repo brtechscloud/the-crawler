@@ -11,19 +11,8 @@
   align-items: center;
   gap: 10px;
 }
-.results-tools label {
+.results-tools .text-entry {
   flex: 1;
-  position: relative;
-}
-.results-tools label svg {
-  position: absolute;
-  left: 12px;
-  top: calc(50% - 8px);
-  color: var(--muted);
-}
-.results-tools input[type='search'] {
-  padding-left: 36px;
-  width: 100%;
 }
 .results-tools select {
   width: min(40%, 320px);
@@ -169,7 +158,7 @@
   .results-group > header {
     flex-wrap: wrap;
   }
-  .results-tools label {
+  .results-tools .text-entry {
     flex-basis: 100%;
   }
   .results-tools select {

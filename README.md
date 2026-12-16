@@ -10,6 +10,8 @@ Track a topic or a listing page on a schedule. See new offers, price changes and
 
 The demo keeps your prompt in the browser. It uses an already available on-device model or local rules. The private workspace uses Workers AI. Both share the same preview checks as [Codex and Claude Code](docs/mcp.md).
 
+**Dictation.** If the browser already supports on-device speech recognition for your interface language, a microphone appears next to text fields. Click it to start, then stop to insert the text or press Escape to cancel. Audio stays on the device. Review your text before previewing or saving.
+
 ![The Crawler timeline and job controls](docs/overview.png)
 
 ## What happens between runs

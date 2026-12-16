@@ -10,6 +10,8 @@ Urmărește un subiect sau o pagină de anunțuri la intervalul ales. Vezi ofert
 
 În demo, textul rămâne în browser. Aplicația folosește un model AI deja disponibil pe dispozitiv sau reguli locale. Spațiul privat folosește Workers AI. Ambele verifică propunerea la fel ca [integrarea cu Codex și Claude Code](docs/mcp.md#creează-un-job-dintr-un-prompt).
 
+**Dictare.** Dacă browserul poate recunoaște deja vorbirea pe dispozitiv în limba interfeței, lângă câmpurile de text apare un microfon. Apasă pe el ca să începi. Oprește dictarea pentru a insera textul sau apasă Escape pentru a anula. Sunetul rămâne pe dispozitiv. Verifică textul înainte de previzualizare sau salvare.
+
 ![Cronologia rulărilor și comenzile de monitorizare](docs/prezentare.png)
 
 ## Ce se întâmplă între două rulări

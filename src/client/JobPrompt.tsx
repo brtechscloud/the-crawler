@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ArrowRight, ScanSearch, X } from 'lucide-react'
 import type { Commands, JobInput, PromptPreview, Snapshot } from '../shared/types'
 import { Button } from './Button'
+import { TextEntry } from './TextEntry'
 import './prompt.css'
 
 interface Props {
@@ -116,7 +117,9 @@ export function JobPrompt({ mode, commands, onEdit, onSaved }: Props) {
         }}
       >
         <ScanSearch size={20} aria-hidden />
-        <input
+        <TextEntry
+          label={t('prompt.title')}
+          hideLabel
           id={id + '-input'}
           maxLength={1200}
           value={text}
@@ -125,8 +128,8 @@ export function JobPrompt({ mode, commands, onEdit, onSaved }: Props) {
           spellCheck={false}
           aria-describedby={id + '-mode'}
           placeholder={t('prompt.example')}
-          onChange={(event) => {
-            setText(event.target.value)
+          onChange={(value) => {
+            setText(value)
             reset()
           }}
         />

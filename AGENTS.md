@@ -8,6 +8,7 @@ This is a small, single-owner portfolio project. Keep the public demo useful wit
 - `src/worker` owns live decisions. The Agent is the sole writer of the SQLite workspace. Scheduler callbacks and manual commands share one queue. Only the store runs SQL. Capture the job definition with each run and commit item changes with its final counts.
 - `src/client` renders snapshots and sends intentions. Never submit counts, status or identity as authoritative state. Refresh on reconnect without replaying commands.
 - Demo storage belongs to the visitor's browser. The local mock exercises the actual Agent with fixtures. Neither mode may call a billable service.
+- Dictation is a client-only input method. Offer it only with an available on-device language pack and an explicit microphone action. Never install a pack, send audio or fall back to cloud recognition. Treat the editable transcript like typed text.
 
 ## Invariants
 

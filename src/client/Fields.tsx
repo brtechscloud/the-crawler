@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Eye, EyeOff, Plus, Trash
 import type { Field, FieldType } from '../shared/types'
 import type { SectionProps } from './JobEditor'
 import { IconButton } from './Button'
+import { TextEntry } from './TextEntry'
 
 const fieldTypes: FieldType[] = [
   'text',
@@ -56,22 +57,20 @@ function FieldSettings({
   return (
     <div className="je-field-settings">
       <div className="je-grid">
-        <label>
-          {t('editor.fieldName')}
-          <input
-            value={field.label}
-            maxLength={80}
-            required
-            placeholder={t('editor.fieldExample')}
-            autoFocus={!field.label}
-            onChange={(e) =>
-              change({
-                label: e.target.value,
-                ...(autoKey && keyEditable ? { key: suggestedKey(e.target.value) } : {}),
-              })
-            }
-          />
-        </label>
+        <TextEntry
+          label={t('editor.fieldName')}
+          value={field.label}
+          maxLength={80}
+          required
+          placeholder={t('editor.fieldExample')}
+          autoFocus={!field.label}
+          onChange={(label) =>
+            change({
+              label,
+              ...(autoKey && keyEditable ? { key: suggestedKey(label) } : {}),
+            })
+          }
+        />
         <label>
           {t('editor.fieldType')}
           <select
@@ -161,15 +160,13 @@ function FieldSettings({
           </label>
         )}
       </div>
-      <label>
-        {t('editor.fieldHint')}
-        <input
-          maxLength={500}
-          placeholder={t('editor.hintExample')}
-          value={field.hint}
-          onChange={(e) => change({ hint: e.target.value })}
-        />
-      </label>
+      <TextEntry
+        label={t('editor.fieldHint')}
+        maxLength={500}
+        placeholder={t('editor.hintExample')}
+        value={field.hint}
+        onChange={(hint) => change({ hint })}
+      />
       <label className="je-check">
         <input
           type="checkbox"
