@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { TemplateMarkdown, safeLink } from './TemplateMarkdown'
 import { ArrowDown, ArrowUp, ChevronRight, Download, ExternalLink, X } from 'lucide-react'
 import { TextEntry } from './TextEntry'
+import { ListingField } from './SourceLink'
 import { matches } from '../shared/model'
 import { exportData, formatValue, renderTemplate } from '../shared/output'
 import type { Candidate, Filter, Job, Listing, Locale, Snapshot } from '../shared/types'
@@ -52,7 +53,13 @@ export function ListingDetails({ job, item, demo, onClose }: DetailsProps) {
           {job.fields.map((field) => (
             <div key={field.key}>
               <dt>{field.label}</dt>
-              <dd>{formatValue(field, item.values[field.key], lang) || '—'}</dd>
+              <dd>
+                <ListingField
+                  field={field}
+                  text={formatValue(field, item.values[field.key], lang)}
+                  source={demo ? undefined : item.url}
+                />
+              </dd>
             </div>
           ))}
         </dl>
@@ -153,7 +160,12 @@ function Group({ job, rows, demo }: { job: Job; rows: Listing[]; demo: boolean }
                       title={text}
                     >
                       <span>
-                        {field.type === 'url' ? URL.parse(text)?.hostname || '—' : text || '—'}
+                        <ListingField
+                          field={field}
+                          text={text}
+                          source={demo ? undefined : row.url}
+                          compact
+                        />
                       </span>
                     </td>
                   )

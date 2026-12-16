@@ -87,6 +87,9 @@
   font-weight: 560;
   font-size: 14px;
 }
+.results-scroll td[data-type='url'] span {
+  min-width: 120px;
+}
 .results-scroll td:is([data-key='title'], [data-type='longtext']) span {
   min-width: 160px;
   max-width: 310px;
@@ -133,9 +136,17 @@
   list-style: revert;
   padding-left: 20px;
 }
+.source-link,
 .listing-content a {
   color: var(--teal);
   text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.source-link:hover {
+  text-decoration-thickness: 2px;
+}
+.source-link:focus-visible {
+  outline-offset: -1px;
 }
 .listing-dialog summary {
   cursor: pointer;
@@ -194,6 +205,7 @@
   }
   .results-scroll td:not([data-key='title'])::before {
     content: attr(data-label);
+    flex: 0 0 32%;
     color: var(--muted);
     overflow-wrap: anywhere;
     white-space: normal;

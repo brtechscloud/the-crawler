@@ -10,6 +10,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { formatValue } from '../shared/output'
 import type { Commands, RunDetails, Snapshot } from '../shared/types'
+import { ListingField, SourceLink } from './SourceLink'
 import './history.css'
 
 const icons = {
@@ -22,7 +23,7 @@ const icons = {
 const metrics = ['pages', 'found', 'added', 'updated'] as const
 const columns = ['job', 'started', 'duration', ...metrics, 'status']
 
-function SavedItems({ id, commands }: { id: string; commands: Commands }) {
+function SavedItems({ id, commands, live }: { id: string; commands: Commands; live: boolean }) {
   const { t, i18n } = useTranslation()
   const [details, setDetails] = useState<RunDetails | 'failed'>()
   useEffect(() => {
@@ -47,7 +48,9 @@ function SavedItems({ id, commands }: { id: string; commands: Commands }) {
     <div key={item.url} className="run-item">
       <div>
         <span className={'run-kind ' + item.kind}>{t('runs.kind.' + item.kind)}</span>
-        <strong>{item.values.title || item.url}</strong>
+        <strong>
+          <SourceLink url={live ? item.url : undefined}>{item.values.title || item.url}</SourceLink>
+        </strong>
       </div>
       <dl>
         {details.fields
@@ -55,7 +58,13 @@ function SavedItems({ id, commands }: { id: string; commands: Commands }) {
           .map((field) => (
             <div key={field.key}>
               <dt>{field.label}</dt>
-              <dd>{formatValue(field, item.values[field.key], locale) || '—'}</dd>
+              <dd>
+                <ListingField
+                  field={field}
+                  text={formatValue(field, item.values[field.key], locale)}
+                  source={live ? item.url : undefined}
+                />
+              </dd>
             </div>
           ))}
       </dl>
@@ -195,7 +204,7 @@ export function History({
                       ) : run.found === 0 ? (
                         <p>{t('runs.noResults')}</p>
                       ) : (
-                        <SavedItems id={run.id} commands={commands} />
+                        <SavedItems id={run.id} commands={commands} live={data.mode === 'live'} />
                       )}
                     </div>
                   )}

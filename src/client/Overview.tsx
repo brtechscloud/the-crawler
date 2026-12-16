@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight, ChevronRight, Clock3 } from 'lucide-react'
 import type { Listing, Locale, Snapshot } from '../shared/types'
 import { formatValue } from '../shared/output'
 import { ListingDetails } from './Results'
+import { SourceLink } from './SourceLink'
 import cadence from '../../brand/images/cadence.png'
 
 import { useTime } from './time'
@@ -95,15 +96,21 @@ export function Findings({ data, open }: OverviewProps) {
         const job = jobs.get(item.jobId)!
         const price = job.fields.find((f) => f.key === 'price' && f.visible)
         return (
-          <button key={item.id} className="finding" onClick={() => setSelected(item)}>
+          <article key={item.id} className="finding cursor-pointer" onClick={() => setSelected(item)}>
             <span>
-              <strong>{item.values.title}</strong>
+              <strong>
+                <SourceLink url={data.mode === 'live' ? item.url : undefined}>
+                  {item.values.title}
+                </SourceLink>
+              </strong>
               <small>{job.name}</small>
             </span>
             <span>{price && formatValue(price, item.values.price, i18n.language as Locale)}</span>
             <time>{stamp(item.firstSeen)}</time>
-            <ChevronRight size={16} />
-          </button>
+            <button aria-label={t('items.details', { title: item.values.title })} aria-haspopup="dialog">
+              <ChevronRight size={16} />
+            </button>
+          </article>
         )
       })}
       {selected && current && (
