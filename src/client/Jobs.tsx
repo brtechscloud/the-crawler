@@ -20,7 +20,7 @@ import {
 import type { Commands, Job, Snapshot } from '../shared/types'
 import { ready } from '../shared/model'
 import { Button } from './Button'
-import { useTime } from './Overview'
+import { useTime } from './time'
 
 interface Props {
   data: Snapshot

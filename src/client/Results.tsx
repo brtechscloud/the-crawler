@@ -1,20 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import Markdown from 'react-markdown'
+import { TemplateMarkdown, safeLink } from './TemplateMarkdown'
 import { ArrowDown, ArrowUp, ChevronRight, Download, ExternalLink, Search, X } from 'lucide-react'
-import { matches, publicUrl } from '../shared/model'
+import { matches } from '../shared/model'
 import { exportData, formatValue, renderTemplate } from '../shared/output'
 import type { Candidate, Filter, Job, Listing, Locale, Snapshot } from '../shared/types'
-import { FilterEditor } from './JobEditor'
+import { FilterEditor } from './FilterEditor'
 import './results.css'
-
-function safeLink(href?: string) {
-  try {
-    return href && publicUrl(href)
-  } catch {
-    return undefined
-  }
-}
 
 interface DetailsProps {
   job: Job
@@ -49,24 +41,7 @@ export function ListingDetails({ job, item, demo, onClose }: DetailsProps) {
           {job.templateType === 'text' ? (
             <p>{template}</p>
           ) : (
-            <Markdown
-              skipHtml
-              disallowedElements={['img']}
-              components={{
-                a: ({ href, children }) => {
-                  const dest = !demo && safeLink(href)
-                  return dest ? (
-                    <a href={dest} target="_blank" rel="noopener noreferrer">
-                      {children}
-                    </a>
-                  ) : (
-                    <span>{children}</span>
-                  )
-                },
-              }}
-            >
-              {template}
-            </Markdown>
+            <TemplateMarkdown links={!demo}>{template}</TemplateMarkdown>
           )}
         </div>
       )}
