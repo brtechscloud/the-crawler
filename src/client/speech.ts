@@ -1,3 +1,5 @@
+import type { Locale } from '../shared/types'
+
 // Only the experimental, explicitly local subset of Web Speech is usable here.
 interface Recognition {
   processLocally: boolean
@@ -17,23 +19,47 @@ interface Factory {
   available?(options: { langs: string[]; processLocally: true }): Promise<string>
 }
 
-export async function localRecognition(lang: string) {
-  const api = window as Window & { SpeechRecognition?: Factory; webkitSpeechRecognition?: Factory }
-  const Engine = api.SpeechRecognition ?? api.webkitSpeechRecognition
-  if (!window.isSecureContext || !Engine?.available) return
-  try {
-    const probe = new Engine()
-    if (!('processLocally' in probe)) return
-    probe.processLocally = true
-    if (!probe.processLocally) return
-    const status = await Engine.available({ langs: [lang], processLocally: true })
-    if (status === 'available') return { Engine, lang }
-  } catch {
-    // Missing local support or a blocked permissions policy leaves an ordinary text field.
-  }
+interface LocalRecognition {
+  Engine: Factory
+  lang: string
 }
 
-export type LocalRecognition = NonNullable<Awaited<ReturnType<typeof localRecognition>>>
+export type SpeechSupport = {
+  locale: Locale
+  result: LocalRecognition | 'unsupported' | 'unchecked' | 'unavailable' | 'pack'
+}
+
+export async function localRecognition(locale: Locale): Promise<SpeechSupport> {
+  const api = window as Window & { SpeechRecognition?: Factory; webkitSpeechRecognition?: Factory }
+  if (!window.isSecureContext) return { locale, result: 'unsupported' }
+  const langs = locale === 'ro' ? ['ro-RO'] : ['en-US', 'en-GB']
+  let result: SpeechSupport['result'] = 'unsupported'
+  for (const Engine of new Set([api.SpeechRecognition, api.webkitSpeechRecognition])) {
+    if (!Engine?.available) continue
+    try {
+      const probe = new Engine()
+      if (!('processLocally' in probe)) continue
+      probe.processLocally = true
+      if (probe.processLocally !== true) continue
+    } catch {
+      continue
+    }
+    // A combined query returns the least available language. Check each locale separately.
+    for (const lang of langs) {
+      try {
+        const status = await Engine.available({ langs: [lang], processLocally: true })
+        if (status === 'available') return { locale, result: { Engine, lang } }
+        // Browsers can hide an installed pack until a site calls install(). Never do that here.
+        if (status === 'downloadable' || status === 'downloading') result = 'pack'
+        else if (result !== 'pack') result = 'unavailable'
+      } catch {
+        if (result === 'unsupported') result = 'unchecked'
+      }
+    }
+  }
+  return { locale, result }
+}
+
 export type SpeechError = 'denied' | 'empty' | 'failed'
 let cancelPrevious: (() => void) | undefined
 
@@ -92,7 +118,7 @@ export function listen(
   }
   engine.onend = () => close(transcript, transcript ? undefined : 'empty')
   engine.onerror = ({ error }) => {
-    const denied = error === 'not-allowed' || error === 'service-not-allowed'
+    const denied = error === 'not-allowed'
     close('', denied ? 'denied' : error === 'no-speech' ? 'empty' : 'failed', true)
   }
   cancelPrevious = cancel

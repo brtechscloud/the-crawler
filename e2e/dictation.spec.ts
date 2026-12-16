@@ -9,6 +9,7 @@ declare global {
       installs: number
       words: string
       deny: boolean
+      installed?: string
     }
   }
 }
@@ -25,9 +26,10 @@ async function mockSpeech(page: Page, support = 'available') {
     }
     window.voiceTest = calls
     class Recognition {
-      static async available(options: unknown) {
+      static async available(options: { langs: string[] }) {
         calls.checks.push(options)
         if (status === 'blocked') throw new Error('Blocked')
+        if (calls.installed === options.langs[0]) return 'available'
         return status
       }
       static install() {
@@ -54,8 +56,10 @@ async function mockSpeech(page: Page, support = 'available') {
       }
     }
     Object.defineProperties(window, {
-      SpeechRecognition: { value: status === 'legacy' ? class {} : Recognition },
-      webkitSpeechRecognition: { value: undefined },
+      SpeechRecognition: {
+        value: status === 'legacy' || status === 'downloadable' ? class {} : Recognition,
+      },
+      webkitSpeechRecognition: { value: status === 'downloadable' ? Recognition : undefined },
     })
   }, support)
 }
@@ -148,6 +152,8 @@ test('mobile Romanian controls recover from permission denial and discard cancel
   })
   await start.click()
   await expect(page.getByRole('alert')).toContainText('Accesul la microfon a fost refuzat')
+  await page.getByText('Opțiuni de dictare').click()
+  await expect(page.getByRole('button', { name: 'Verifică din nou' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
   await prompt.fill('Chirii')
   await page.evaluate(() => {
@@ -179,6 +185,19 @@ for (const status of ['legacy', 'downloadable', 'blocked']) {
     await page.getByRole('textbox', { name: 'What do you want to track?' }).fill('Bikes')
     await expect(page.getByRole('button', { name: 'Preview', exact: true })).toBeEnabled()
     await expect(page.getByRole('button', { name: 'Dictate on this device' })).toHaveCount(0)
+    await page.getByText('Dictation options').click()
+    await expect(page.locator('.dictation-help')).toContainText('audio')
+    if (status === 'downloadable') {
+      await expect(page.locator('.dictation-help')).toContainText('English speech pack')
+      await page.evaluate(() => {
+        window.voiceTest.installed = 'en-GB'
+      })
+      await page.getByRole('button', { name: 'Check again' }).click()
+      await expect(page.getByRole('button', { name: 'Dictate on this device' })).toBeVisible()
+      await expect(page.getByRole('textbox', { name: 'What do you want to track?' })).toHaveValue(
+        'Bikes',
+      )
+    }
     expect(await page.evaluate(() => window.voiceTest)).toMatchObject({ starts: [], installs: 0 })
   })
 }

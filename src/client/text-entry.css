@@ -49,3 +49,25 @@
 .entry-status[role='alert'] {
   color: #9e3027;
 }
+.dictation-help {
+  color: var(--muted);
+  font: 440 13px/19px var(--tc-sans);
+  max-width: 62ch;
+}
+.dictation-help summary {
+  width: fit-content;
+  line-height: 24px;
+}
+.dictation-help p {
+  margin-top: 6px;
+}
+.dictation-help button {
+  color: var(--teal);
+  font-weight: 540;
+  padding-block: 6px;
+}
+.dictation-help :is(button, summary):hover {
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

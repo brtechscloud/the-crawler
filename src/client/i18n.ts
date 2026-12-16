@@ -16,6 +16,17 @@ const en = {
   prompt: promptEn,
   dictation: {
     start: 'Dictate on this device',
+    help: 'Dictation options',
+    checking: 'Checking on-device dictation…',
+    retry: 'Check again',
+    unsupported: 'This browser does not support on-device dictation here.',
+    unchecked: 'The browser could not check on-device dictation.',
+    unavailable: 'This browser cannot transcribe English on this device yet.',
+    pack: 'The browser has not confirmed an English speech pack. The Crawler never downloads one.',
+    windows:
+      'Windows voice typing can send audio to Microsoft. To use it, click the text field and press Win + H.',
+    keyboard:
+      'You can use voice typing on your keyboard. It may send audio to your device or keyboard provider.',
     stop: 'Stop dictation',
     listening: 'Listening on this device…',
     denied: 'Microphone access was denied. Allow it in your browser or type instead.',
@@ -48,7 +59,9 @@ const en = {
   disabled: 'Disabled',
   available: 'Available',
   workspace: 'Workspace',
-  demoHint: 'Sample data stays in this browser. Scheduled jobs run while this tab is open.',
+  demoHint:
+    'Sample jobs run in this tab. Your drafts stay in this browser. Use the private workspace to search real sites.',
+  remainingAttempts: 'Scheduled runs left · {{count}}',
   mockHint: 'The local agent uses sample data. No topic or URL is sent to external services.',
   liveHint: 'Your agent runs on Cloudflare even when this tab is closed.',
   demoLink: 'Public demo',
@@ -133,6 +146,8 @@ const en = {
     BROWSER_LIMIT: 'Browser quota reached. Try later or open the demo.',
     BROWSER_FAILED: 'Browser unavailable. Try again later.',
     PAGE_BLOCKED: 'Page unavailable or blocked. Check the URL.',
+    PAGE_LAYOUT: 'Could not identify listings on this page. Check the source.',
+    demoOnly: 'Open your private workspace to run a real job.',
     AI_FAILED: 'AI extraction failed. Check the model quota.',
     AI_INVALID: 'AI returned invalid fields. Simplify the schema.',
     jobNotFound: 'Job not found.',
@@ -158,6 +173,17 @@ const ro = {
   prompt: promptRo,
   dictation: {
     start: 'Dictează pe acest dispozitiv',
+    help: 'Opțiuni de dictare',
+    checking: 'Verific dictarea locală…',
+    retry: 'Verifică din nou',
+    unsupported: 'Browserul nu oferă dictare locală pe această pagină.',
+    unchecked: 'Browserul nu a putut verifica dictarea locală.',
+    unavailable: 'Browserul nu poate transcrie în română pe acest dispozitiv.',
+    pack: 'Browserul nu a confirmat pachetul de vorbire în română. The Crawler nu descarcă pachete.',
+    windows:
+      'Dictarea din Windows poate trimite sunetul la Microsoft. Dacă vrei să o folosești, selectează câmpul și apasă Win + H.',
+    keyboard:
+      'Poți folosi dictarea de pe tastatură. Aceasta poate trimite sunetul către furnizorul dispozitivului sau al tastaturii.',
     stop: 'Oprește dictarea',
     listening: 'Ascult pe acest dispozitiv…',
     denied: 'Accesul la microfon a fost refuzat. Permite accesul în browser sau scrie textul.',
@@ -191,7 +217,9 @@ const ro = {
   disabled: 'Dezactivată',
   available: 'Disponibil',
   workspace: 'Spațiu de lucru',
-  demoHint: 'Datele simulate rămân în acest browser. Programările rulează cât timp fila e deschisă.',
+  demoHint:
+    'Exemplele rulează în această filă. Schițele tale rămân în browser. Pentru căutări reale, deschide spațiul privat.',
+  remainingAttempts: 'Rulări programate rămase · {{count}}',
   mockHint:
     'Agentul local folosește date simulate. Subiectul și URL-urile nu sunt trimise către servicii externe.',
   liveHint: 'Agentul tău rulează pe Cloudflare și când fila este închisă.',
@@ -287,6 +315,8 @@ const ro = {
     BROWSER_LIMIT: 'Limita de browser a fost atinsă. Reîncearcă mai târziu sau deschide demo-ul.',
     BROWSER_FAILED: 'Browser indisponibil. Reîncearcă mai târziu.',
     PAGE_BLOCKED: 'Pagina e indisponibilă sau blocată. Verifică URL-ul.',
+    PAGE_LAYOUT: 'Nu am putut identifica anunțurile din pagină. Verifică sursa.',
+    demoOnly: 'Deschide spațiul privat pentru a rula un job real.',
     AI_FAILED: 'Extragerea AI a eșuat. Verifică limita modelului.',
     AI_INVALID: 'AI a returnat date invalide. Simplifică schema.',
     jobNotFound: 'Job inexistent.',

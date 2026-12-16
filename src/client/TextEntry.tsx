@@ -1,12 +1,13 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertCircle, Mic, Search, Square } from 'lucide-react'
-import { listen, localRecognition, type LocalRecognition, type SpeechError } from './speech'
+import { listen, localRecognition, type SpeechSupport, type SpeechError } from './speech'
 import './text-entry.css'
 
 interface Props {
   label: string
   hideLabel?: boolean
+  dictationHelp?: boolean
   optional?: boolean
   hint?: string
   id?: string
@@ -30,6 +31,7 @@ interface Props {
 export function TextEntry({
   label,
   hideLabel,
+  dictationHelp,
   optional,
   hint,
   rows,
@@ -39,13 +41,16 @@ export function TextEntry({
   ...attrs
 }: Props) {
   const { t, i18n } = useTranslation()
-  const lang = i18n.language === 'ro' ? 'ro-RO' : 'en-US'
+  const locale = i18n.language === 'ro' ? 'ro' : 'en'
   const generated = useId()
   const id = attrs.id ?? generated
   const input = useRef<HTMLInputElement>(null)
   const area = useRef<HTMLTextAreaElement>(null)
   const field = rows ? (textRef ?? area) : input
-  const [local, setLocal] = useState<LocalRecognition>()
+  const [support, setSupport] = useState<SpeechSupport>()
+  const [attempt, retry] = useState(0)
+  const result = support?.locale === locale ? support.result : undefined
+  const local = typeof result === 'object' ? result : undefined
   const [state, setState] = useState<SpeechError | 'long' | 'listening'>()
   const session = useRef<ReturnType<typeof listen>>(undefined)
   const change = useRef(onChange)
@@ -54,19 +59,19 @@ export function TextEntry({
   })
   useEffect(() => {
     let active = true
-    void localRecognition(lang).then((supported) => {
-      if (active) setLocal(supported)
+    void localRecognition(locale).then((supported) => {
+      if (active) setSupport(supported)
     })
     return () => {
       active = false
     }
-  }, [lang])
+  }, [locale, attempt])
 
   // Abandon an old transcript if typing, field replacement or navigation changes its destination.
   useLayoutEffect(() => {
     setState(undefined)
     return () => session.current?.cancel()
-  }, [lang, attrs.value, attrs.readOnly])
+  }, [locale, attrs.value, attrs.readOnly])
 
   function dictate() {
     if (session.current) {
@@ -74,7 +79,7 @@ export function TextEntry({
       return
     }
     const control = field.current
-    if (!control || !local || local.lang !== lang || control.readOnly || control.disabled) return
+    if (!control || !local || control.readOnly || control.disabled) return
     const value = control.value
     const before = value.slice(0, control.selectionStart ?? value.length)
     const after = value.slice(control.selectionEnd ?? value.length)
@@ -138,7 +143,7 @@ export function TextEntry({
         ) : (
           <input {...props} type={type} ref={input} />
         )}
-        {local?.lang === lang && !attrs.readOnly && (
+        {local && !attrs.readOnly && (
           <button
             type="button"
             className="btn icon dictate"
@@ -163,6 +168,27 @@ export function TextEntry({
           {t('dictation.' + state)}
         </span>
       )}
+      {dictationHelp &&
+        !attrs.readOnly &&
+        (result || attempt > 0) &&
+        (!local || state === 'denied' || state === 'failed') && (
+          <details className="dictation-help">
+            <summary>{t('dictation.help')}</summary>
+            {!local && <p role="status">{t('dictation.' + (result || 'checking'))}</p>}
+            <p>{t(/Windows/.test(navigator.userAgent) ? 'dictation.windows' : 'dictation.keyboard')}</p>
+            <button
+              type="button"
+              disabled={!result}
+              onClick={() => {
+                setState(undefined)
+                setSupport(undefined)
+                retry(attempt + 1)
+              }}
+            >
+              {t('dictation.retry')}
+            </button>
+          </details>
+        )}
       {hint && (
         <span id={id + '-hint'} className="je-hint">
           {hint}
