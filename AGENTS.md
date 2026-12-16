@@ -16,3 +16,9 @@ Archive pauses a schedule and preserves history. Restore stays paused. Deduplica
 ## Working style
 
 Prefer a small function or a focused component to a new service layer. Reuse shared validation and formatting across modes. Keep English and Romanian UI keys paired. Follow the spacing, typography and color roles in `brand/tokens.md`. Run `npm run check` and the affected browser flow before publishing. Cover failure boundaries with focused tests and avoid duplicating assertions across layers.
+
+## Private access and delivery
+
+The public root is a browser-only demo. All live requests, including the agent upgrade, go through the Worker under `/live`. The user chose GitHub OAuth after Zero Trust enrollment requested billing authorization. Use the immutable GitHub owner ID. Keep OAuth codes, tokens and session cookies out of source, logs and returned data. Development isolation is restricted to the loopback Vite server.
+
+Production deploys through GitHub Actions on `main`. Keep the Cloudflare Vite plugin on v1 with Wrangler 4 until the build and deploy toolchains migrate together. Never supply secrets to pull requests. Preserve the SQLite class name and migrations on upgrades.

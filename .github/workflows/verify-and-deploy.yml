@@ -1,0 +1,50 @@
+name: Verify and deploy
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crawler-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+      WRANGLER_HIDE_BANNER: 'true'
+      GITHUB_CLIENT_ID: ${{ vars.OAUTH_CLIENT_ID }}
+      GITHUB_OWNER_ID: ${{ vars.OWNER_ID }}
+      LIVE_HOST: ${{ vars.LIVE_HOST }}
+      SEARCH_ENABLED: ${{ vars.SEARCH_ENABLED }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run test:e2e
+      - name: Deploy production Worker
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.LIVE_HOST != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          OAUTH_CLIENT_SECRET: ${{ secrets.OAUTH_CLIENT_SECRET }}
+        run: |
+          set -eu
+          : "${GITHUB_CLIENT_ID:?}" "${GITHUB_OWNER_ID:?}" "${OAUTH_CLIENT_SECRET:?}"
+          secrets_file=$(mktemp --suffix=.json)
+          trap 'rm -f "$secrets_file"' EXIT
+          node -e "process.stdout.write(JSON.stringify({GITHUB_CLIENT_SECRET:process.env.OAUTH_CLIENT_SECRET}))" > "$secrets_file"
+          npx wrangler deploy --config dist/the_crawler/wrangler.json --secrets-file "$secrets_file"
