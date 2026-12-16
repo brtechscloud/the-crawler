@@ -12,3 +12,4 @@ playwright-report/
 .impeccable/
 .DS_Store
 .vscode/
+output/playwright/

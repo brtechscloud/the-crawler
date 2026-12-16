@@ -1,0 +1,241 @@
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Globe2,
+  LogOut,
+  Plus,
+  RotateCcw,
+  Settings2,
+  X,
+} from 'lucide-react'
+import type { Commands, Snapshot } from '../shared/types'
+import logo from '../../brand/logo.svg'
+import { Button } from './Button'
+import { Activity, Findings } from './Overview'
+import { Jobs } from './Jobs'
+import { JobEditor } from './JobEditor'
+import { Results } from './Results'
+import { History } from './History'
+
+const sections = ['overview', 'jobs', 'results', 'history', 'archive'] as const
+type Page = (typeof sections)[number] | 'settings' | 'edit'
+interface Props {
+  data: Snapshot
+  commands: Commands
+  reset?: () => void
+}
+
+function Language() {
+  const { i18n, t } = useTranslation()
+  return (
+    <label className="language">
+      <Globe2 size={16} />
+      <select
+        aria-label={t('language')}
+        value={i18n.language}
+        onChange={(e) => {
+          localStorage.setItem('tc:language', e.target.value)
+          void i18n.changeLanguage(e.target.value)
+        }}
+      >
+        <option value="ro">RO</option>
+        <option value="en">EN</option>
+      </select>
+    </label>
+  )
+}
+
+function Settings({ data, reset }: { data: Snapshot; reset?: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <section className="preferences">
+      <div>
+        <h2>{t('workspace')}</h2>
+        <p>{t(data.mode + 'Hint')}</p>
+      </div>
+      <div>
+        {t('language')}
+        <Language />
+      </div>
+      <div>
+        {t('timeZone')}
+        <span>{Intl.DateTimeFormat().resolvedOptions().timeZone}</span>
+      </div>
+      <div>
+        {t('web')}
+        <span>{t(data.mode === 'demo' ? 'demo' : data.searchEnabled ? 'enabled' : 'disabled')}</span>
+      </div>
+      {reset && (
+        <div>
+          <Button
+            onClick={() => {
+              if (confirm(t('resetConfirm'))) reset()
+            }}
+          >
+            <RotateCcw size={15} />
+            {t('reset')}
+          </Button>
+        </div>
+      )}
+      {data.mode === 'live' && !import.meta.env.DEV && (
+        <form method="post" action="/live/logout">
+          <Button>
+            <LogOut size={15} />
+            {t('signOut')}
+          </Button>
+        </form>
+      )}
+    </section>
+  )
+}
+
+export function App({ data, commands, reset }: Props) {
+  const { t } = useTranslation()
+  const [page, setPage] = useState<Page>('overview')
+  const [jobId, setJobId] = useState('')
+  const [notice, notify] = useState('')
+  const job = data.jobs.find((j) => j.id === jobId)
+  const all = data.jobs.filter((j) => !j.archived)
+  function open(target: Page, id = '') {
+    setJobId(id)
+    setPage(target)
+    window.scrollTo(0, 0)
+  }
+  useEffect(() => {
+    if (!notice) return
+    const timeout = setTimeout(() => notify(''), 4500)
+    return () => clearTimeout(timeout)
+  }, [notice])
+  const create = (
+    <Button variant="primary" onClick={() => open('edit')}>
+      <Plus size={17} />
+      {t('newJob')}
+    </Button>
+  )
+  const overview = page === 'overview'
+  return (
+    <>
+      <header className="mast">
+        <div className="wrap">
+          <button className="wordmark" onClick={() => open('overview')}>
+            <img src={logo} alt="The Crawler" />
+          </button>
+          <nav>
+            {sections.map((section) => (
+              <button
+                key={section}
+                aria-current={page === section ? 'page' : undefined}
+                onClick={() => open(section)}
+              >
+                {t(section)}
+              </button>
+            ))}
+          </nav>
+          <div className="utilities">
+            <button
+              className="mode"
+              data-short={data.mode === 'demo' ? 'Demo' : data.mode === 'mock' ? 'Local' : 'Live'}
+              title={t(data.mode + 'Hint')}
+              onClick={() => open('settings')}
+            >
+              <i />
+              {t(data.mode)}
+            </button>
+            <Language />
+            <Button
+              variant="icon"
+              title={t('settings')}
+              aria-label={t('settings')}
+              onClick={() => open('settings')}
+            >
+              <Settings2 size={19} />
+            </Button>
+          </div>
+        </div>
+      </header>
+      <main className="wrap workspace">
+        {overview && <Activity data={data} open={open} />}
+        {!overview && page !== 'edit' && (
+          <div className="section-title">
+            <h1>{t(page)}</h1>
+            {page === 'jobs' && create}
+          </div>
+        )}
+        {overview && (
+          <div className="section-title">
+            <h2>
+              {t('monitored')} <span className="muted">{all.length}</span>
+            </h2>
+            {create}
+          </div>
+        )}
+        {(page === 'overview' || page === 'jobs' || page === 'archive') && (
+          <Jobs key={page} view={page} data={data} commands={commands} open={open} notify={notify} />
+        )}
+        {overview && all.length > 5 && (
+          <button className="link mt-4" onClick={() => open('jobs')}>
+            {t('allJobs')}
+            <ArrowRight size={14} />
+          </button>
+        )}
+        {overview && all.length > 0 && <Findings data={data} open={open} />}
+        {page === 'edit' && (
+          <JobEditor
+            key={jobId}
+            job={job}
+            searchEnabled={data.searchEnabled}
+            onCancel={() => open('jobs')}
+            onSave={async (input) => {
+              if (job) await commands.saveJob(input, job.id)
+              else await commands.saveJob(input)
+              open('jobs')
+              notify(t('saved'))
+            }}
+          />
+        )}
+        {page === 'results' && <Results data={data} jobId={jobId} onJob={setJobId} />}
+        {page === 'history' && (
+          <History data={data} commands={commands} jobId={jobId} onJob={setJobId} />
+        )}
+        {page === 'settings' && (
+          <Settings
+            data={data}
+            reset={
+              reset &&
+              (() => {
+                reset()
+                open('overview')
+                notify(t('resetDone'))
+              })
+            }
+          />
+        )}
+      </main>
+      <footer className="wrap footer">
+        <span>{t(data.mode + 'Hint')}</span>
+        <a href="https://github.com/brtechscloud/the-crawler" rel="noreferrer" target="_blank">
+          {t('github')}
+          <ArrowUpRight size={14} />
+        </a>
+        <a href={reset ? '/live' : '/'}>
+          {t(reset ? 'owner' : 'demoLink')}
+          <ArrowUpRight size={14} />
+        </a>
+      </footer>
+      {notice && (
+        <div role="status" className="notice">
+          {[t('saved'), t('archived'), t('restoreNote'), t('resetDone')].includes(notice) && (
+            <Check size={17} />
+          )}
+          {notice}
+          <button aria-label={t('close')} onClick={() => notify('')}>
+            <X size={15} />
+          </button>
+        </div>
+      )}
+    </>
+  )
+}
