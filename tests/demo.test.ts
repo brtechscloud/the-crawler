@@ -7,6 +7,37 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+it('previews a Romanian request offline and saves only on confirmation', async () => {
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem: vi.fn() })
+  vi.stubGlobal('fetch', vi.fn())
+  const create = vi.fn()
+  vi.stubGlobal('LanguageModel', { availability: async () => 'downloadable', create })
+  const { commands, snapshot } = createDemo()
+  const before = snapshot()
+  const preview = await commands.previewPrompt(
+    'Creează un job pentru biciclete de oraș din București, cu preț maxim de 1.500 lei, rezumate în română și verificare la fiecare 6 ore.',
+    'ro',
+  )
+  expect(preview).toMatchObject({
+    source: 'rules',
+    ready: true,
+    job: {
+      topic: 'biciclete de oraș din București',
+      intervalMinutes: 360,
+      enabled: false,
+      filters: [{ key: 'price', op: 'lte', value: '1500' }],
+    },
+  })
+  expect(preview.job.fields.find((f) => f.key === 'price')?.format).toBe('RON')
+  expect(snapshot()).toBe(before)
+  await commands.createPausedJob(preview.job)
+  await commands.createPausedJob(preview.job)
+  expect(snapshot().jobs).toHaveLength(before.jobs.length + 1)
+  expect(snapshot().jobs[0].nextRun).toBeNull()
+  expect(create).not.toHaveBeenCalled()
+  expect(fetch).not.toHaveBeenCalled()
+})
+
 it('deduplicates repeated runs, records changes and preserves history until demo reset', async () => {
   vi.useFakeTimers()
   vi.stubGlobal('localStorage', { getItem: () => null, setItem: vi.fn() })
