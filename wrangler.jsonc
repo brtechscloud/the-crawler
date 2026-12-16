@@ -16,8 +16,8 @@
   "vars": {
     "MODE": "live",
     "SEARCH_ENABLED": "false",
-    "ACCESS_TEAM": "",
-    "ACCESS_AUD": "",
+    "GITHUB_CLIENT_ID": "",
+    "GITHUB_OWNER_ID": "",
     "LIVE_HOST": "",
   },
   "browser": { "binding": "BROWSER", "remote": true },

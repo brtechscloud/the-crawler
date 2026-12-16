@@ -23,8 +23,8 @@ export default defineConfig(({ command, mode, isPreview }) => {
           config.vars = {
             ...config.vars,
             MODE: mock ? 'mock' : 'live',
-            ACCESS_TEAM: process.env.ACCESS_TEAM ?? '',
-            ACCESS_AUD: process.env.ACCESS_AUD ?? '',
+            GITHUB_CLIENT_ID: process.env.GITHUB_CLIENT_ID ?? '',
+            GITHUB_OWNER_ID: process.env.GITHUB_OWNER_ID ?? '',
             LIVE_HOST: process.env.LIVE_HOST ?? '',
             SEARCH_ENABLED: process.env.SEARCH_ENABLED === 'true' ? 'true' : 'false',
           }
