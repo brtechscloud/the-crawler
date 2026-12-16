@@ -12,7 +12,10 @@ export default function Live() {
   const agent = useAgent<CrawlerAgent, CrawlerAgent['state']>({
     agent: 'CrawlerAgent',
     basePath: 'live/agents/crawler-agent/main',
-    onClose: () => setFailed(true),
+    onClose: (event) => {
+      if (event.code === 4001) location.replace('/')
+      else setFailed(true)
+    },
   })
   const { identified, state, stub } = agent
   useEffect(() => {

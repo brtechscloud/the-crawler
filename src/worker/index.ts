@@ -17,6 +17,8 @@ export default {
       const page = await env.ASSETS.fetch(request)
       const headers = new Headers(page.headers)
       headers.set('Cache-Control', 'private, no-store')
+      // Preserve Origin for the sign-out form. External navigation gets no referrer.
+      headers.set('Referrer-Policy', 'same-origin')
       return new Response(page.body, { status: page.status, headers })
     }
     if (pathname !== '/live/agents/crawler-agent/main') return missing()
