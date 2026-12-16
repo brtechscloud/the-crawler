@@ -72,16 +72,15 @@ p {
   text-wrap: pretty;
 }
 h1 {
-  font-weight: 585;
-  font-size: 30px;
-  line-height: 1.18;
+  font: var(--tc-heading);
+  font-size: clamp(30px, 3vw, 44px);
   letter-spacing: -0.038em;
 }
 h1 span:last-child {
   color: var(--tc-teal);
 }
 h2 {
-  font: var(--tc-heading);
+  font: var(--tc-section);
   letter-spacing: -0.032em;
   text-wrap: balance;
 }
@@ -443,7 +442,7 @@ main section:last-child {
   font-size: 14px;
 }
 .sample {
-  font: var(--tc-heading);
+  font: var(--tc-section);
   letter-spacing: -0.03em;
   color: var(--tc-ink);
   margin: 32px 0 16px;
@@ -487,7 +486,7 @@ main section:last-child {
   color: var(--tc-muted);
 }
 .page-title {
-  font: var(--tc-heading);
+  font: var(--tc-section);
   letter-spacing: -0.03em;
 }
 .section-title {
@@ -626,12 +625,10 @@ summary:hover {
     padding: 28px;
   }
   .intro .art img {
-    min-height: 350px;
-    object-fit: cover;
+    object-fit: contain;
   }
   .use .art img {
-    min-height: 330px;
-    object-fit: cover;
+    object-fit: contain;
   }
   .ratios {
     gap: 14px;
@@ -654,9 +651,6 @@ summary:hover {
   .intro .art img {
     object-fit: contain;
     min-height: 0;
-  }
-  .use .art img {
-    min-height: 290px;
   }
   .langs {
     margin-left: 24px;
@@ -952,7 +946,7 @@ summary:hover {
   }
   .use .art img {
     max-height: 335px;
-    object-fit: cover;
+    object-fit: contain;
   }
   .usage-rules {
     margin-top: 34px;
@@ -960,5 +954,88 @@ summary:hover {
   .art img,
   .rail::after {
     transition: none;
+  }
+}
+.page-title {
+  font: var(--tc-heading);
+  letter-spacing: -0.03em;
+}
+.scene-pair,
+.compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5%;
+}
+.scene-pair {
+  padding: 10px 0;
+}
+.spots {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 30px;
+}
+.spots a {
+  width: 7%;
+}
+.compare {
+  gap: 0;
+}
+.compare > div {
+  background: var(--tc-mist);
+  padding: 30px;
+}
+.compare > div + div {
+  background: var(--tc-cream);
+}
+.compare p {
+  margin-top: 16px;
+  color: var(--tc-ink);
+}
+.sample {
+  font-size: 24px;
+}
+.intro {
+  grid-template-columns: 43fr 57fr;
+}
+@media (max-width: 720px) {
+  .scene-pair,
+  .compare {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .spots {
+    justify-content: start;
+  }
+  .spots a {
+    width: 16%;
+  }
+  .page-title {
+    font-size: 30px;
+  }
+}
+@media print {
+  .page-title {
+    font-size: 52px;
+  }
+  .scale > div {
+    padding-block: 7px;
+  }
+  .intro {
+    margin-top: 105px;
+  }
+  .use {
+    margin-top: 60px;
+  }
+  .specimen {
+    margin-top: 40px;
+  }
+  .spots {
+    margin-top: 32px;
+  }
+  .scene-pair .art img {
+    height: 172px;
   }
 }
