@@ -50,11 +50,11 @@ function JobRow({ job, data, commands, open, notify }: Omit<Props, 'view'> & { j
   const mins = job.intervalMinutes
   const interval =
     mins % 1440 === 0
-      ? t('days', { n: mins / 1440 })
+      ? t('days', { count: mins / 1440 })
       : mins % 60 === 0
-        ? t('hours', { n: mins / 60 })
-        : t('minutes', { n: mins })
-  const schedule = available ? (job.enabled ? t('every', { interval }) : t('paused')) : t('draft')
+        ? t('hours', { count: mins / 60 })
+        : t('minutes', { count: mins })
+  const schedule = available ? (job.enabled ? interval : t('paused')) : t('draft')
   const action = async (task: () => Promise<unknown>, message?: string) => {
     setWaiting(true)
     try {
