@@ -301,20 +301,25 @@ function Report({ data }: { data: SeoReport }) {
   )
 }
 
+type ReportState = SeoReport | 'loading' | 'disconnected' | 'unavailable'
+
 export function SeoMonitor() {
   const { t } = useTranslation()
   const { labels } = useReportFormat()
-  const [data, setData] = useState<SeoReport | null>()
+  const [data, setData] = useState<ReportState>('loading')
   const [attempt, refresh] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
     fetch('/live/seo', { cache: 'no-store', redirect: 'error', signal: controller.signal })
-      .then(async (response) => (response.ok ? response.json<SeoReport>() : null))
+      .then(async (response): Promise<ReportState> => {
+        if (response.status === 503) return 'disconnected'
+        return response.ok ? response.json<SeoReport>() : 'unavailable'
+      })
       .then((report) => {
         if (!controller.signal.aborted) setData(report)
       })
       .catch(() => {
-        if (!controller.signal.aborted) setData(null)
+        if (!controller.signal.aborted) setData('unavailable')
       })
     return () => controller.abort()
   }, [attempt])
@@ -324,9 +329,9 @@ export function SeoMonitor() {
       <div className="section-title">
         <h1>{t('seo')}</h1>
         <Button
-          disabled={data === undefined}
+          disabled={data === 'loading'}
           onClick={() => {
-            setData(undefined)
+            setData('loading')
             refresh(attempt + 1)
           }}
         >
@@ -334,11 +339,11 @@ export function SeoMonitor() {
           {labels.refresh}
         </Button>
       </div>
-      {data ? (
+      {typeof data !== 'string' ? (
         <Report data={data} />
       ) : (
         <p role="status" className="empty">
-          {data === null ? labels.unavailable : labels.loading}
+          {labels[data]}
         </p>
       )}
     </div>

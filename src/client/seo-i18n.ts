@@ -1,5 +1,6 @@
 export const seoEn = {
   loading: 'Loading SEO reports…',
+  disconnected: 'The SEO monitor is not connected to a reporting service yet.',
   unavailable: 'The SEO report is unavailable.',
   refresh: 'Refresh',
   waiting: 'Waiting for the first report.',
@@ -58,6 +59,7 @@ export const seoEn = {
 
 export const seoRo: typeof seoEn = {
   loading: 'Se încarcă rapoartele SEO…',
+  disconnected: 'Monitorul SEO nu este încă conectat la serviciul de raportare.',
   unavailable: 'Raportul SEO nu este disponibil.',
   refresh: 'Reîmprospătează',
   waiting: 'Primul raport nu este încă disponibil.',

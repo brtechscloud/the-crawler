@@ -25,7 +25,11 @@ export async function readSeoReport(request: Request, env: Env & { SEO?: Fetcher
       redirect: 'manual',
       signal: AbortSignal.timeout(8000),
     })
-    if (!response.ok) return reply(null, 502)
+    if (
+      response.status !== 200 ||
+      !/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type') ?? '')
+    )
+      return reply(null, 502)
     const parsed = seoReport.safeParse(await response.json())
     return parsed.success ? reply(parsed.data) : reply(null, 502)
   } catch {
