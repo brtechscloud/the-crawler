@@ -7,7 +7,8 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:5183',
     locale: 'en-GB',
-    channel: process.platform === 'win32' ? 'chrome' : undefined,
+    // Use the full browser for Web Speech capability checks, including on Linux CI.
+    channel: process.platform === 'win32' ? 'chrome' : 'chromium',
   },
   webServer: {
     command: 'npm run dev -- --mode e2e --port 5183 --strictPort',
