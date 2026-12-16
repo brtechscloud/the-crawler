@@ -43,26 +43,33 @@ async function read(request: Request, name: string, key: CryptoKey) {
   }
 }
 
+// Include only the upstream stage and HTTP status in public errors.
+class GitHubError extends Error {}
+
 // Use the token for a single identity lookup. No GitHub credentials enter a session.
 async function owner(env: Env, code: string, verifier: string, callback: string) {
   const exchange = await fetch('https://github.com/login/oauth/access_token', {
     method: 'POST',
-    redirect: 'error',
+    redirect: 'manual',
     signal: AbortSignal.timeout(10000),
-    headers: { Accept: 'application/json' },
+    headers: {
+      Accept: 'application/json',
+      'User-Agent': 'The-Crawler',
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
     body: new URLSearchParams({
       client_id: env.GITHUB_CLIENT_ID,
       client_secret: env.GITHUB_CLIENT_SECRET,
       redirect_uri: callback,
       code,
       code_verifier: verifier,
-    }),
+    }).toString(),
   })
-  if (!exchange.ok) throw new Error('GitHub sign-in failed')
+  if (!exchange.ok) throw new GitHubError('Token exchange failed (' + exchange.status + ').')
   const { access_token } = await exchange.json<{ access_token?: string }>()
-  if (!access_token) return false
+  if (!access_token) throw new GitHubError('GitHub did not issue a token.')
   const user = await fetch('https://api.github.com/user', {
-    redirect: 'error',
+    redirect: 'manual',
     signal: AbortSignal.timeout(10000),
     headers: {
       Authorization: 'Bearer ' + access_token,
@@ -70,7 +77,7 @@ async function owner(env: Env, code: string, verifier: string, callback: string)
       Accept: 'application/vnd.github+json',
     },
   })
-  if (!user.ok) throw new Error('GitHub identity unavailable')
+  if (!user.ok) throw new GitHubError('Identity lookup failed (' + user.status + ').')
   const { id } = await user.json<{ id: number }>()
   return Number.isSafeInteger(id) && String(id) === env.GITHUB_OWNER_ID
 }
@@ -139,8 +146,9 @@ export async function authorize(request: Request, env: Env): Promise<Response | 
     try {
       if (!(await owner(env, code, saved.verifier, callback)))
         return cookie(reply(403, 'Only the owner can access this workspace.'), pending)
-    } catch {
-      return cookie(reply(502, 'GitHub sign-in unavailable. Return to /live to retry.'), pending)
+    } catch (error) {
+      const message = error instanceof GitHubError ? error.message : 'GitHub sign-in unavailable.'
+      return cookie(reply(502, message + ' Return to /live to retry.'), pending)
     }
     const token = await new SignJWT()
       .setProtectedHeader({ alg: 'HS256' })
