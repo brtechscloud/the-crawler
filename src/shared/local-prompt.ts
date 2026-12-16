@@ -52,6 +52,14 @@ function currencyCode(unit: string) {
   return 'USD'
 }
 
+const mentionedCurrency = new RegExp(String.raw`(?<!\p{L})${money}(?!\p{L})`, 'giu')
+
+export function conflictsWithCurrency(text: string, currency: string) {
+  return Array.from(text.matchAll(mentionedCurrency)).some(
+    (match) => currencyCode(match[0]) !== currency,
+  )
+}
+
 const extraField =
   /(?:include|add|adaug[ăa]) (?:a |un )?(?:field for|c[âa]mp pentru) ([\p{L}\d -]{1,60}?)(?=[.,;:!?]| (?:and|[șs]i|with|cu) |$)/giu
 

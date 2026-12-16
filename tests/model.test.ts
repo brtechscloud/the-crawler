@@ -14,7 +14,7 @@ it('limits the model to a proposal and preserves only user-supplied sources', as
     intervalMinutes: 60,
     instructions: '',
     filters: [],
-    currency: 'RON',
+    currency: '',
     fields: [],
   }
   const result = await previewPrompt(input, 'en', true, {
@@ -27,7 +27,7 @@ it('limits the model to a proposal and preserves only user-supplied sources', as
   expect(result).toMatchObject({
     source: 'cloud',
     job: {
-      name: 'Used cameras',
+      name: 'Cameras',
       urls: [url],
       enabled: false,
       intervalMinutes: 120,
@@ -36,6 +36,14 @@ it('limits the model to a proposal and preserves only user-supplied sources', as
   })
   expect(result.job.fields.find((field) => field.key === 'price')?.format).toBe('USD')
   expect(result.job.fields.at(-1)?.label).toBe('Lens type')
+  const inconsistent = await previewPrompt(input, 'en', true, {
+    source: 'device',
+    run: async () => ({ ...args, currency: 'USD', instructions: 'Under 500 RON' }),
+  })
+  expect(inconsistent).toMatchObject({
+    source: 'rules',
+    job: { instructions: '', intervalMinutes: 120 },
+  })
   const fallback = await previewPrompt(input, 'en', true, {
     source: 'cloud',
     run: async () => ({ ...args, urls: ['https://other.example.com'], enabled: true }),

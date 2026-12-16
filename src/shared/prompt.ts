@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { previewJob, proposalSchema, type JobProposal } from './job-proposal'
-import { localProposal } from './local-prompt'
+import { conflictsWithCurrency, localProposal } from './local-prompt'
 import { publicUrl } from './model'
 import type { Locale, PromptPreview } from './types'
 
@@ -39,7 +39,7 @@ export function modelSchema() {
 export function modelInstructions(language: Locale) {
   return [
     'Prepare arguments for preview_job from a listing search request. Return one JSON object.',
-    'Use a short name and searchable topic including location, both in the original language, without prices or schedules. Preserve other criteria in instructions.',
+    'Use a short name and searchable topic including location, both in the original language, without prices or schedules. Keep only additional explicit criteria in instructions.',
     'Use the requested result language or default to ' +
       language +
       '. Keep the topic in its original language.',
@@ -54,19 +54,31 @@ type Model = (text: string, language: Locale) => Promise<unknown>
 
 // Explicit controls outrank guesses. In particular a model may drop a filter
 // or choose a plausible but different currency even with valid JSON.
-function reconcile(draft: z.infer<typeof modelProposal>, explicit: JobProposal): JobProposal {
+function reconcile(
+  draft: z.infer<typeof modelProposal>,
+  explicit: JobProposal,
+  text: string,
+): JobProposal {
+  if (
+    explicit.currency &&
+    ((draft.currency && draft.currency.toUpperCase() !== explicit.currency) ||
+      conflictsWithCurrency([draft.name, draft.topic, draft.instructions].join(' '), explicit.currency))
+  )
+    throw new Error('conflictingCurrency')
+
   const filters = explicit.filters
     ? [...explicit.filters, ...draft.filters.filter((filter) => filter.key !== 'price')]
     : draft.filters
-  const wrongCurrency = explicit.currency && draft.currency && draft.currency !== explicit.currency
+  const asksForFields =
+    /\b(field|column|extract|include|record|capture|show|c[âa]mp|coloan|extrage|afi[șs]eaz|adaug)/iu.test(
+      text,
+    )
   return {
     ...draft,
-    name: wrongCurrency ? explicit.name : draft.name,
-    topic: wrongCurrency ? explicit.topic : draft.topic,
     intervalMinutes: explicit.intervalMinutes ?? draft.intervalMinutes,
     currency: explicit.currency ?? draft.currency,
     language: explicit.language ?? draft.language,
-    fields: draft.fields.length ? draft.fields : explicit.fields,
+    fields: asksForFields && draft.fields.length ? draft.fields : explicit.fields,
     filters,
   }
 }
@@ -109,7 +121,7 @@ export async function previewPrompt(
       const raw = await model.run(text, language)
       if (raw != null) {
         const draft = modelProposal.parse(typeof raw === 'string' ? JSON.parse(raw) : raw)
-        const proposal = reconcile(draft, explicit)
+        const proposal = reconcile(draft, explicit, text)
         return { ...previewJob({ ...proposal, urls }, searchEnabled), source: model.source }
       }
     } catch {
