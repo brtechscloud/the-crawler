@@ -1,5 +1,6 @@
 import { Agent, callable, type Connection, type Schedule } from 'agents'
 import { mockCrawl } from '../shared/fixtures'
+import { matchingJob } from '../shared/job-proposal'
 import { mcpClients, type McpClient } from '../shared/mcp'
 import { filterCandidates, ready, validateJob } from '../shared/model'
 import type { Commands, Job, JobInput, Run, RunDetails, Snapshot } from '../shared/types'
@@ -188,18 +189,12 @@ export class CrawlerAgent extends Agent<Env, State> implements Commands {
 
   async createPausedJob(input: JobInput) {
     const job = this.jobFrom({ ...input, enabled: false })
-    const name = job.name.normalize().toLowerCase()
-    // Keep lookup and insert synchronous in the same Durable Object turn.
-    // Retrying a tool call must never overwrite a job or reset its schedule.
-    const match = this.store
-      .jobs()
-      .find(({ job: saved }) => !saved.archived && saved.name.normalize().toLowerCase() === name)
-    if (match) {
-      const saved = match.job
-      const proposed = this.jobFrom({ ...input, enabled: saved.enabled }, saved)
-      if (JSON.stringify(proposed) !== JSON.stringify(saved)) throw new Error('jobNameConflict')
-      return { ...summary(saved), created: false }
-    }
+    // Lookup and insert stay in one synchronous Durable Object turn.
+    const match = matchingJob(
+      this.store.jobs().map(({ job }) => job),
+      job,
+    )
+    if (match) return { ...summary(match), created: false }
     this.store.putJob(job, null)
     this.changed()
     return { ...summary(job), created: true }

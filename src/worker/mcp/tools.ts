@@ -1,62 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod/v4'
-import { newJob, ready, validateJob } from '../../shared/model'
+import { field, filter, previewJob, proposalSchema as inputSchema } from '../../shared/job-proposal'
 import type { CrawlerAgent } from '../agent'
-
-const key = z.string().regex(/^[a-z][a-z0-9_]{0,47}$/)
-const field = z.strictObject({
-  key,
-  label: z.string().trim().min(1).max(80).optional(),
-  type: z
-    .enum(['text', 'longtext', 'number', 'currency', 'date', 'boolean', 'url', 'enum'])
-    .default('text'),
-  hint: z.string().max(500).default(''),
-  format: z
-    .string()
-    .max(32)
-    .default('')
-    .describe('Number unit, ISO currency code or date style (short, medium, long).'),
-  options: z.array(z.string().max(80)).max(50).default([]).describe('Distinct choices for an enum.'),
-  required: z.boolean().default(false),
-  visible: z.boolean().default(true),
-})
-const filter = z.strictObject({
-  key,
-  op: z.enum(['contains', 'excludes', 'eq', 'gte', 'lte']),
-  value: z.union([z.string().max(300), z.number(), z.boolean()]),
-})
-const inputSchema = z.strictObject({
-  name: z.string().trim().min(1).max(120),
-  topic: z.string().max(300).default('').describe('Required without URLs or when using {query}.'),
-  urls: z
-    .array(z.string().max(2048))
-    .max(3)
-    .default([])
-    .describe('Public HTTPS pages. Use {query} in the path or query string to insert the topic.'),
-  language: z
-    .enum(['en', 'ro'])
-    .default('en')
-    .describe('Language for built-in field labels and generated summaries.'),
-  instructions: z.string().max(2000).default(''),
-  intervalMinutes: z
-    .int()
-    .min(1)
-    .max(43200)
-    .default(60)
-    .describe('Saved preference only. The schedule remains off.'),
-  fields: z
-    .array(field)
-    .max(12)
-    .default([])
-    .describe('Extra fields only. The job already includes title, url, price and summary.'),
-  filters: z
-    .array(filter)
-    .max(32)
-    .default([])
-    .describe(
-      'All rules must match. Use eq for any field, contains/excludes for text or URLs, gte/lte for numbers, prices or dates (YYYY-MM-DD).',
-    ),
-})
 
 const summary = z.object({
   id: z.string(),
@@ -69,7 +14,7 @@ const preview = z.object({
   ready: z
     .boolean()
     .describe('Whether the job has enough source information to run from the dashboard.'),
-  job: inputSchema.extend({
+  job: inputSchema.omit({ currency: true }).extend({
     fields: z.array(field.required()),
     filters: z.array(filter.extend({ value: z.string() })),
     enabled: z.literal(false),
@@ -77,20 +22,6 @@ const preview = z.object({
     templateType: z.enum(['markdown', 'text']),
   }),
 })
-
-function prepare({ fields, filters, ...input }: z.infer<typeof inputSchema>, searchEnabled: boolean) {
-  const defaults = newJob(input.language)
-  return validateJob(
-    {
-      ...defaults,
-      ...input,
-      fields: [...defaults.fields, ...fields.map((f) => ({ ...f, label: f.label ?? f.key }))],
-      filters: filters.map((rule) => ({ ...rule, value: String(rule.value) })),
-      enabled: false,
-    },
-    searchEnabled,
-  )
-}
 
 const errors = new Map([
   ['INVALID_JOB', 'Provide a topic or a direct URL. A {query} placeholder requires a topic.'],
@@ -144,11 +75,7 @@ export function createJobServer(
       inputSchema,
       outputSchema: preview,
     },
-    (input) =>
-      result(() => {
-        const job = prepare(input, searchEnabled)
-        return { job, ready: ready(job, searchEnabled) }
-      }),
+    (input) => result(() => previewJob(input, searchEnabled)),
   )
 
   server.registerTool(
@@ -162,7 +89,9 @@ export function createJobServer(
       outputSchema: created,
     },
     (input) =>
-      result(async () => created.parse(await agent.createPausedJob(prepare(input, searchEnabled)))),
+      result(async () =>
+        created.parse(await agent.createPausedJob(previewJob(input, searchEnabled).job)),
+      ),
   )
 
   server.registerTool(
