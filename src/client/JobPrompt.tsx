@@ -1,101 +1,62 @@
-import { useId, useRef, useState } from 'react'
+import { lazy, Suspense, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowRight, ScanSearch, X } from 'lucide-react'
-import type { Commands, JobInput, PromptPreview, Snapshot } from '../shared/types'
+import { AlertCircle, ArrowRight, ScanSearch, X } from 'lucide-react'
+import type { Commands, PromptPreview, Snapshot } from '../shared/types'
 import { Button } from './Button'
 import { TextEntry } from './TextEntry'
 import './prompt.css'
 
+const JobEditor = lazy(async () => ({ default: (await import('./JobEditor')).JobEditor }))
+const promptLimit = 1200
+const previewErrors: Record<string, string> = {
+  INVALID_URL: 'errors.INVALID_URL',
+  INVALID_INTERVAL: 'prompt.invalidInterval',
+  INVALID_FILTER: 'editor.limitHint',
+}
+
 interface Props {
   mode: Snapshot['mode']
   commands: Commands
-  onEdit: (job: JobInput) => void
+  searchEnabled: boolean
   onSaved: (created: boolean) => void
 }
 
-function Details({ job, ready }: PromptPreview) {
-  const { t } = useTranslation()
-  const mins = job.intervalMinutes
-  const interval =
-    mins % 1440 === 0
-      ? t('days', { count: mins / 1440 })
-      : mins % 60 === 0
-        ? t('hours', { count: mins / 60 })
-        : t('minutes', { count: mins })
-  const filters = job.filters.map(({ key, op, value }) => {
-    const field = job.fields.find((f) => f.key === key)!
-    const operator = op === 'lte' ? '≤' : op === 'gte' ? '≥' : t('editor.' + op)
-    return [field.label, operator, value, field.format].filter(Boolean).join(' ')
-  })
-  const rows = [
-    ['editor.topic', job.topic.toLowerCase() !== job.name.toLowerCase() ? job.topic : ''],
-    ['sources', job.urls.length ? job.urls.join(' · ') : t('web')],
-    ['editor.filterHeading', filters.join(' · ')],
-    ['editor.instructions', job.instructions],
-    ['editor.columns', job.fields.map((f) => f.label).join(', ')],
-    ['editor.language', job.language === 'en' ? 'English' : 'Română'],
-    ['schedule', interval + ' · ' + t('paused')],
-  ]
-  return (
-    <>
-      <dl>
-        {rows.map(
-          ([key, value]) =>
-            value && (
-              <div key={key}>
-                <dt>{t(key)}</dt>
-                <dd>{value}</dd>
-              </div>
-            ),
-        )}
-      </dl>
-      <p className="muted">{t(ready ? 'prompt.check' : 'editor.needsSource')}</p>
-    </>
-  )
-}
-
-export function JobPrompt({ mode, commands, onEdit, onSaved }: Props) {
+export function JobPrompt({ mode, commands, searchEnabled, onSaved }: Props) {
   const { t, i18n } = useTranslation()
   const id = useId()
   const section = useRef<HTMLElement>(null)
+  const prompt = useRef<HTMLTextAreaElement>(null)
+  const edited = useRef(false)
   const [text, setText] = useState('')
   const [preview, setPreview] = useState<PromptPreview>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  function reset() {
+  const overflow = text.length - promptLimit
+  const canPreview = !busy && !preview && overflow <= 0 && !!text.trim()
+
+  function discard() {
+    if (busy || (edited.current && !confirm(t('prompt.discard')))) return false
+    edited.current = false
     setPreview(undefined)
     setError('')
+    return true
+  }
+
+  function cancel() {
+    if (discard()) prompt.current?.focus()
   }
 
   async function prepare() {
-    if (busy || preview || !text.trim()) return
+    if (!canPreview) return
     setBusy(true)
     setError('')
     try {
       setPreview(await commands.previewPrompt(text.trim(), i18n.language === 'ro' ? 'ro' : 'en'))
-      requestAnimationFrame(() => section.current?.scrollIntoView({ block: 'nearest' }))
+      section.current?.scrollIntoView({ block: 'start' })
     } catch (reason) {
       const code = reason instanceof Error ? reason.message : ''
-      setError(['INVALID_URL', 'INVALID_INTERVAL'].includes(code) ? 'errors.' + code : 'prompt.failed')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function save(job: JobInput) {
-    if (busy) return
-    setBusy(true)
-    setError('')
-    try {
-      const { created } = await commands.createPausedJob(job)
-      onSaved(created)
-    } catch (reason) {
-      setError(
-        reason instanceof Error && reason.message === 'jobNameConflict'
-          ? 'prompt.conflict'
-          : 'editor.saveFailed',
-      )
+      setError(Object.hasOwn(previewErrors, code) ? previewErrors[code] : 'prompt.failed')
     } finally {
       setBusy(false)
     }
@@ -115,64 +76,109 @@ export function JobPrompt({ mode, commands, onEdit, onSaved }: Props) {
           event.preventDefault()
           void prepare()
         }}
+        onKeyDown={(event) => {
+          if (
+            event.target !== prompt.current ||
+            event.key !== 'Enter' ||
+            event.shiftKey ||
+            event.nativeEvent.isComposing
+          )
+            return
+          event.preventDefault()
+          void prepare()
+        }}
       >
         <ScanSearch size={20} aria-hidden />
         <TextEntry
           label={t('prompt.title')}
           hideLabel
           id={id + '-input'}
-          maxLength={1200}
+          dictationHelp
+          textRef={prompt}
+          rows={1}
           value={text}
           readOnly={busy}
           autoComplete="off"
           spellCheck={false}
-          aria-describedby={id + '-mode'}
+          aria-describedby={id + '-mode ' + id + '-length'}
           placeholder={t('prompt.example')}
           onChange={(value) => {
-            setText(value)
-            reset()
+            if (discard()) setText(value)
           }}
         />
         {preview ? (
-          <Button type="button" variant="icon" aria-label={t('close')} disabled={busy} onClick={reset}>
+          <Button type="button" variant="icon" aria-label={t('close')} disabled={busy} onClick={cancel}>
             <X size={18} />
           </Button>
         ) : (
-          <Button type="submit" variant="primary" disabled={!text.trim() || busy}>
+          <Button type="submit" variant="primary" disabled={!canPreview}>
             {t(busy ? 'prompt.preparing' : 'prompt.preview')}
             <ArrowRight size={16} aria-hidden />
           </Button>
         )}
       </form>
-      <div aria-live="polite" aria-busy={busy}>
-        {preview && (
-          <div className="prompt-preview">
-            <div className="prompt-title">
-              <h3>{preview.job.name}</h3>
-              <small>
-                {t(
-                  mode === 'live' && preview.source === 'rules'
-                    ? 'prompt.noAI'
-                    : 'prompt.' + preview.source,
-                )}
-              </small>
-            </div>
-            <Details {...preview} />
-            <div className="prompt-actions">
-              <Button variant="primary" disabled={busy} onClick={() => void save(preview.job)}>
-                {t(busy ? 'editor.saving' : preview.ready ? 'editor.save' : 'editor.draft')}
-              </Button>
-              <Button disabled={busy} onClick={() => onEdit(preview.job)}>
-                {t('prompt.edit')}
-              </Button>
-            </div>
-          </div>
-        )}
+      <div className="prompt-meta">
+        <details>
+          <summary>{t('prompt.skills')}</summary>
+          <ul>
+            <li>{t(searchEnabled ? 'prompt.search' : 'editor.needsSource')}</li>
+            <li>{t('prompt.results')}</li>
+            <li>{t('prompt.repeat')}</li>
+          </ul>
+        </details>
+        <span id={id + '-length'} className={overflow > 0 ? 'warning' : undefined}>
+          {text.length} / {promptLimit}
+        </span>
       </div>
-      {error && (
-        <p className="warning mt-3" role="alert">
-          {t(error)}
+      {(overflow > 0 || error) && (
+        <p className="prompt-error warning" role="alert">
+          <AlertCircle aria-hidden size={16} />
+          {overflow > 0 ? t('prompt.tooLong', { count: overflow }) : t(error)}
         </p>
+      )}
+      {preview && (
+        <div className="prompt-preview">
+          <div className="prompt-title" role="status">
+            <h3>{t('prompt.review')}</h3>
+            <small>
+              {t(
+                mode === 'live' && preview.source === 'rules'
+                  ? 'prompt.noAI'
+                  : 'prompt.' + preview.source,
+              )}
+            </small>
+          </div>
+          {preview.warnings?.length ? (
+            <div className="prompt-warnings">
+              <AlertCircle aria-hidden size={16} />
+              <ul>
+                {preview.warnings.map((code) => (
+                  <li key={code}>{t('prompt.warnings.' + code)}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          <Suspense fallback={<p role="status">{t('prompt.preparing')}</p>}>
+            <JobEditor
+              draft={preview.job}
+              mode={mode}
+              searchEnabled={searchEnabled}
+              onCancel={cancel}
+              onEdit={() => {
+                edited.current = true
+              }}
+              onSave={async (input) => {
+                setBusy(true)
+                try {
+                  const { created } = await commands.createPausedJob(input)
+                  onSaved(created)
+                } finally {
+                  setBusy(false)
+                }
+              }}
+            />
+          </Suspense>
+        </div>
       )}
     </section>
   )

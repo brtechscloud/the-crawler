@@ -11,7 +11,7 @@ import {
   Settings2,
   X,
 } from 'lucide-react'
-import type { Commands, JobInput, Snapshot } from '../shared/types'
+import type { Commands, Snapshot } from '../shared/types'
 import logo from '../../brand/logo.svg'
 import { Button } from './Button'
 import { Activity, Findings } from './Overview'
@@ -100,12 +100,10 @@ export function App({ data, commands, reset, monitor }: Props) {
   const { t } = useTranslation()
   const [page, setPage] = useState<Page>('overview')
   const [jobId, setJobId] = useState('')
-  const [draft, setDraft] = useState<JobInput>()
   const [notice, notify] = useState('')
   const job = data.jobs.find((j) => j.id === jobId)
   const all = data.jobs.filter((j) => !j.archived)
-  function open(target: Page, id = '', proposal?: JobInput) {
-    setDraft(proposal)
+  function open(target: Page, id = '') {
     setJobId(id)
     setPage(target)
     window.scrollTo(0, 0)
@@ -174,7 +172,7 @@ export function App({ data, commands, reset, monitor }: Props) {
           <JobPrompt
             mode={data.mode}
             commands={commands}
-            onEdit={(input) => open('edit', '', input)}
+            searchEnabled={data.searchEnabled}
             onSaved={finishProposal}
           />
         )}
@@ -208,15 +206,10 @@ export function App({ data, commands, reset, monitor }: Props) {
             <JobEditor
               key={jobId}
               job={job}
-              draft={draft}
               mode={data.mode}
               searchEnabled={data.searchEnabled}
-              onCancel={() => open(draft ? 'overview' : 'jobs')}
+              onCancel={() => open('jobs')}
               onSave={async (input) => {
-                if (draft && !input.enabled) {
-                  const { created } = await commands.createPausedJob(input)
-                  return finishProposal(created)
-                }
                 if (job) await commands.saveJob(input, job.id)
                 else await commands.saveJob(input)
                 open('jobs')

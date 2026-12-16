@@ -3,6 +3,44 @@
   margin-inline: auto;
   scroll-margin-top: 5rem;
 }
+.prompt-preview .job-editor {
+  max-width: none;
+}
+.je-review-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+.je-review-steps button {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0 10px;
+  border-bottom: 2px solid var(--line);
+}
+.je-review-steps button:is(:hover, [aria-current]) {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+.je-review-steps span {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.prompt-preview .je-panel {
+  gap: 14px;
+  padding: 18px 22px;
+}
+.prompt-preview .je-panel textarea:not(.je-template) {
+  min-height: 78px;
+  field-sizing: content;
+  max-height: 12rem;
+}
 .job-editor fieldset {
   display: grid;
   gap: 18px;
@@ -323,6 +361,10 @@
   }
 }
 @media (max-width: 880px) {
+  .je-review-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 16px;
+  }
   .je-panel {
     padding: 18px;
   }
@@ -339,6 +381,9 @@
   }
 }
 @media (max-width: 580px) {
+  .prompt-preview .je-panel {
+    padding: 14px;
+  }
   .je-panel {
     padding: 14px;
   }

@@ -4,19 +4,21 @@
 }
 .prompt-title,
 .prompt-input,
-.prompt-actions {
+.prompt-meta,
+.prompt-error,
+.prompt-warnings {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
 }
 .prompt-title {
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   row-gap: 2px;
   margin-bottom: 12px;
 }
 .prompt-input {
-  align-items: flex-start;
   background: white;
   padding: 7px 8px 7px 17px;
   border: 1px solid var(--line);
@@ -33,37 +35,69 @@
 .prompt-input .text-entry {
   flex: 1;
 }
-.prompt-input input:not([type='checkbox']) {
+.prompt-input textarea {
+  field-sizing: content;
+  resize: vertical;
+  max-height: 12rem;
   background: transparent;
   border: none;
   padding-inline: 2px;
   font-size: 15px;
+  color: var(--ink);
   outline: none;
 }
+.prompt-meta {
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--muted);
+}
+.prompt-meta details {
+  max-width: 46rem;
+}
+.prompt-meta summary {
+  width: fit-content;
+  color: var(--teal);
+}
+.prompt-meta ul {
+  margin-top: 6px;
+  padding-left: 16px;
+  list-style: disc;
+}
+.prompt-meta li + li {
+  margin-top: 4px;
+}
+.prompt-meta span {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
 .prompt-preview {
-  padding: 20px 4px 0;
+  margin-top: 24px;
   font-size: 14px;
   overflow-wrap: anywhere;
 }
 .prompt-preview h3 {
   font-size: 16px;
 }
-.prompt-preview dl {
-  margin-block: 12px;
+.prompt-error,
+.prompt-warnings {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 20px;
 }
-.prompt-preview dl > div {
-  display: grid;
-  grid-template-columns: minmax(160px, 22%) 1fr;
-  gap: 12px;
-  padding-block: 6px;
-  border-top: 1px solid var(--line);
+.prompt-error svg,
+.prompt-warnings svg {
+  margin-top: 2px;
+  flex: none;
 }
-.prompt-preview dt {
-  color: var(--muted);
+.prompt-warnings {
+  color: var(--ink);
+  padding: 10px 14px;
+  border-left: 2px solid var(--tc-ember);
 }
-.prompt-actions {
-  margin-top: 16px;
-  flex-wrap: wrap;
+.prompt-warnings li + li {
+  margin-top: 3px;
 }
 @media (max-width: 640px) {
   .job-prompt {
@@ -74,14 +108,10 @@
     padding: 9px 10px;
     gap: 6px;
   }
-  .prompt-input input:not([type='checkbox']) {
+  .prompt-input textarea {
     font-size: 16px;
   }
   .prompt-input .primary {
     width: 100%;
-  }
-  .prompt-preview dl > div {
-    grid-template-columns: 1fr;
-    gap: 0;
   }
 }
